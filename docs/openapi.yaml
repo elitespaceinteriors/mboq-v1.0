@@ -1,0 +1,825 @@
+openapi: 3.1.0
+info:
+  title: Elite Space Interiors Hub API
+  version: 1.0.0
+  description: >-
+    OpenAPI contract for the currently available governed Hub API. Protected
+    endpoints use the opaque database-backed hub_session cookie. The specification
+    is kept with the Laravel application and is checked against the source route
+    inventory during migration. The legacy-deployed operations below are
+    inventory records found in the shipped bundle; selected legacy health and
+    workspace read views have been ported, with remaining handlers identified
+    explicitly as pending implementation.
+servers:
+  - url: /
+security:
+  - HubSession: []
+tags:
+  - name: Authentication
+  - name: Health
+  - name: MBOQ Catalog
+  - name: Quotations
+  - name: Purchase Orders
+  - name: Parties
+  - name: Audit
+  - name: Access Control
+  - name: Hubs
+  - name: Legacy deployed API
+    description: Shipped production endpoints awaiting Laravel handler migration.
+paths:
+  /api:
+    get:
+      tags: [Legacy deployed API]
+      summary: Read legacy MBOQ workspace data
+      description: Partial Laravel port of the shipped read dispatcher. Implemented views are listed in x-laravel-implemented-views; other observed views return a not-implemented response. The quotation-options view idempotently materializes historical client choices. Access uses the opaque Laravel session and MBOQ read permission.
+      x-laravel-implementation: pending
+      x-laravel-implemented-views: [pos, po, quote, quotes, quotation-options, resources, quotation-image, issues, questions, sources, meta, draft]
+      x-views-observed-in-shipped-handler:
+        - detail
+        - draft
+        - duplicates
+        - issues
+        - items
+        - meta
+        - po
+        - pos
+        - quotation-image
+        - quotation-options
+        - questions
+        - quote
+        - quotes
+        - resources
+        - sources
+      parameters:
+        - name: action
+          in: query
+          schema:
+            type: string
+            enum: [detail, draft, duplicates, issues, items, meta, po, pos, quotation-image, quotation-options, questions, quote, quotes, resources, sources]
+        - name: id
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: unit
+          in: query
+          schema: { type: string }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: table
+          in: query
+          schema: { type: string }
+        - name: match
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Data for the requested legacy view; quotation-image returns image bytes
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '401': { description: Authentication required }
+        '403': { description: MBOQ read permission is required }
+        '501': { description: This legacy view has not yet been ported }
+    post:
+      tags: [Legacy deployed API]
+      summary: Execute a legacy MBOQ business action
+      description: Inventory only; the shipped route exposes the primary application write dispatcher. Exact action schemas require recovered source and must be documented before porting.
+      x-laravel-implementation: pending
+      x-actions-observed-in-shipped-handler:
+        - add-client
+        - add-terms-template
+        - apply-deduplication
+        - approve
+        - approve-quote
+        - autosave-quote
+        - cleanup-content
+        - content
+        - delete-draft
+        - import-rates
+        - number-records
+        - organise
+        - question
+        - quotation-number
+        - quotation-tracking
+        - rate
+        - recipe
+        - resolve
+        - resource
+        - save-item
+        - save-quote
+        - seed
+        - seed-complete
+        - unit
+        - upload-quotation-image
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200': { description: Legacy action result }
+        '400': { description: Invalid action or request }
+        '401': { description: Authentication required }
+  /auth/config:
+    get:
+      tags: [Authentication]
+      summary: Read public Microsoft Entra application configuration
+      security: []
+      responses:
+        '200':
+          description: Tenant, client and redirect configuration
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tenantId: { type: string }
+                  clientId: { type: string }
+                  redirectUri: { type: string }
+  /auth/microsoft:
+    post:
+      tags: [Authentication]
+      summary: Exchange a validated Microsoft ID token for a database-backed session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idToken]
+              properties:
+                idToken: { type: string }
+      responses:
+        '200': { description: Session created; hub_session cookie is set as HttpOnly and Secure }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Revoke the current session
+      security: []
+      responses:
+        '200': { description: Session revoked and cookie cleared }
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Read the current normalized identity
+      responses:
+        '200':
+          description: Authenticated identity
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authenticated: { type: boolean }
+                  user: { $ref: '#/components/schemas/Identity' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /health/live:
+    get:
+      tags: [Health]
+      summary: Check application process liveness
+      security: []
+      responses:
+        '200': { description: Application process is responding }
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Check database connectivity and configured provider capabilities
+      security: []
+      responses:
+        '200': { description: Application and required database are ready }
+        '503': { description: A required dependency is unavailable }
+  /api/v1/mboq/catalog:
+    get:
+      tags: [MBOQ Catalog]
+      summary: Search the organization-scoped MBOQ catalog
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - { name: categoryId, in: query, schema: { type: string } }
+        - { name: unit, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { $ref: '#/components/responses/PagedItems' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/mboq/items/{itemId}:
+    get:
+      tags: [MBOQ Catalog]
+      summary: Read one catalog item and its historical rate events
+      parameters:
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200': { description: Catalog item and rate history }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/mboq/rates/proposals:
+    post:
+      tags: [MBOQ Catalog]
+      summary: Propose a catalog rate change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemId, proposedRate, reason]
+              properties:
+                itemId: { type: string }
+                proposedRate: { type: number, minimum: 0 }
+                reason: { type: string, minLength: 1 }
+      responses:
+        '201': { description: Proposal created }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/mboq/rates/proposals/{proposalId}:
+    patch:
+      tags: [MBOQ Catalog]
+      summary: Edit the caller's pending rate proposal
+      parameters:
+        - $ref: '#/components/parameters/ProposalId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                proposedRate: { type: number, minimum: 0 }
+                reason: { type: string }
+      responses:
+        '200': { description: Proposal updated }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Proposal is no longer editable }
+  /api/v1/mboq/rates/proposals/{proposalId}/approve:
+    post:
+      tags: [MBOQ Catalog]
+      summary: Approve a pending rate proposal and append a historical rate event
+      parameters:
+        - $ref: '#/components/parameters/ProposalId'
+      responses:
+        '200': { description: Proposal approved and rate event recorded }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Proposal is not approvable }
+  /api/v1/mboq/quotations:
+    get:
+      tags: [Quotations]
+      summary: Search quotations
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { $ref: '#/components/responses/PagedItems' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Quotations]
+      summary: Create a quotation draft with immutable line snapshots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuotationInput' }
+      responses:
+        '201': { description: Quotation draft created }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/mboq/quotations/{quotationId}:
+    get:
+      tags: [Quotations]
+      summary: Read a quotation and its line snapshots
+      parameters:
+        - $ref: '#/components/parameters/QuotationId'
+      responses:
+        '200': { description: Quotation detail }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Quotations]
+      summary: Update an editable quotation draft
+      parameters:
+        - $ref: '#/components/parameters/QuotationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuotationInput' }
+      responses:
+        '200': { description: Draft updated }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Quotation is no longer editable }
+  /api/v1/mboq/quotations/{quotationId}/submit:
+    post:
+      tags: [Quotations]
+      summary: Submit a draft for approval
+      parameters:
+        - $ref: '#/components/parameters/QuotationId'
+      responses:
+        '200': { description: Quotation submitted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Quotation is not submittable }
+  /api/v1/mboq/quotations/{quotationId}/approve:
+    post:
+      tags: [Quotations]
+      summary: Approve a submitted quotation
+      parameters:
+        - $ref: '#/components/parameters/QuotationId'
+      responses:
+        '200': { description: Quotation approved and action audited }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Quotation is not approvable }
+  /api/v1/mboq/quotations/{quotationId}/revisions:
+    post:
+      tags: [Quotations]
+      summary: Create a new revision from an approved quotation
+      parameters:
+        - $ref: '#/components/parameters/QuotationId'
+      responses:
+        '201': { description: New revision created; prior revision preserved }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Quotation is not revisable }
+  /api/v1/mboq/quotations/{quotationId}/convert-to-po:
+    post:
+      tags: [Quotations]
+      summary: Create a purchase order from an approved quotation snapshot
+      parameters:
+        - $ref: '#/components/parameters/QuotationId'
+      responses:
+        '201': { description: Purchase order created from approved quotation }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Quotation is not approved }
+  /api/v1/mboq/quotations/{quotationId}/export:
+    get:
+      tags: [Quotations]
+      summary: Export a quotation as CSV
+      parameters:
+        - $ref: '#/components/parameters/QuotationId'
+      responses:
+        '200':
+          description: Quotation CSV export
+          content:
+            text/csv:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/mboq/purchase-orders:
+    get:
+      tags: [Purchase Orders]
+      summary: Search purchase orders
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { $ref: '#/components/responses/PagedItems' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/mboq/purchase-orders/{purchaseOrderId}:
+    get:
+      tags: [Purchase Orders]
+      summary: Read a purchase order, its immutable snapshot and actions
+      parameters:
+        - $ref: '#/components/parameters/PurchaseOrderId'
+      responses:
+        '200': { description: Purchase order detail }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/mboq/purchase-orders/{purchaseOrderId}/approve:
+    post:
+      tags: [Purchase Orders]
+      summary: Approve a purchase order
+      parameters:
+        - $ref: '#/components/parameters/PurchaseOrderId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { description: Purchase order approved and action recorded }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Purchase order is already approved }
+  /api/v1/mboq/purchase-orders/{purchaseOrderId}/amendments:
+    post:
+      tags: [Purchase Orders]
+      summary: Record an append-only purchase-order amendment proposal
+      parameters:
+        - $ref: '#/components/parameters/PurchaseOrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1 }
+                payload: { type: object, additionalProperties: true }
+      responses:
+        '201': { description: Amendment proposal recorded }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/mboq/clients:
+    get:
+      tags: [Parties]
+      summary: Search organization-scoped clients
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { $ref: '#/components/responses/PagedItems' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/mboq/suppliers:
+    get:
+      tags: [Parties]
+      summary: Search organization-scoped suppliers
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { $ref: '#/components/responses/PagedItems' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/mboq/audit/events:
+    get:
+      tags: [Audit]
+      summary: Search the organization-scoped operational audit feed
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - { name: eventType, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/PagedItems' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/elite/summary:
+    get:
+      tags: [Hubs]
+      summary: Read the Elite migration and catalog summary
+      responses:
+        '200': { description: Counts grouped by preserved legacy table }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/designbooth/capabilities:
+    get:
+      tags: [Hubs]
+      summary: Read Designbooth provider capability status
+      responses:
+        '200': { description: "Current Graph, Zoho and Meta capability states" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/access/me:
+    get:
+      tags: [Access Control]
+      summary: Read the current user's effective feature permissions
+      responses:
+        '200': { description: Normalized identity and evaluated permissions }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/access/registry:
+    get:
+      tags: [Access Control]
+      summary: Read the application feature and action registry
+      responses:
+        '200': { description: "Registered applications, features and actions" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/backup:
+    get:
+      tags: [Legacy deployed API]
+      summary: Export a complete business data and image backup
+      description: Inventory only; the shipped client validates the elite-mboq-backup format before source import.
+      x-laravel-implementation: pending
+      responses:
+        '200': { description: 'JSON business backup including schema, table counts, and image payloads' }
+        '401': { description: Authentication required }
+  /api/export:
+    get:
+      tags: [Legacy deployed API]
+      summary: Export authorized business data
+      description: Inventory only; export scope and owner or export-key rules are enforced by the legacy handler.
+      x-laravel-implementation: pending
+      responses:
+        '200': { description: Authorized elite-mboq-backup JSON export }
+        '401': { description: Authentication required }
+        '403': { description: Export scope is not authorized }
+  /api/health:
+    get:
+      tags: [Legacy deployed API]
+      summary: Read legacy database health and business counts
+      description: Counts the legacy item, quotation, history, and related tables through the separately configured legacy database connection.
+      responses:
+        '200': { description: 'Legacy table and active-item counts' }
+        '500': { description: 'Legacy database is unavailable' }
+  /api/marketing:
+    get:
+      tags: [Legacy deployed API]
+      summary: Read marketing workspace views
+      description: Inventory only; available views depend on identity and owner authorization.
+      x-laravel-implementation: pending
+      parameters:
+        - name: view
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Requested marketing view }
+        '401': { description: Authentication required }
+        '403': { description: 'Owner authorization is required for restricted views' }
+    post:
+      tags: [Legacy deployed API]
+      summary: Run a marketing workflow action
+      description: Inventory only; the legacy dispatcher checks session, role, origin, and action-specific input.
+      x-laravel-implementation: pending
+      x-actions-observed-in-shipped-handler:
+        - initialize
+        - source
+        - previewImport
+        - applyImport
+        - rollback
+        - classify
+        - consent
+        - exclude
+        - resolveConflict
+        - merge
+        - undoMerge
+        - saveCampaign
+        - approveCampaign
+        - queueCampaign
+        - cancelCampaign
+        - media
+        - draftTemplate
+        - metaTemplates
+        - internalTest
+        - syncRunner
+        - syncStart
+        - syncStep
+        - syncAccept
+        - daily
+        - disconnect
+        - role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string }
+                payload: { type: object, additionalProperties: true }
+      responses:
+        '200': { description: Action result }
+        '400': { description: 'Invalid request or unsupported action' }
+        '401': { description: Authentication required }
+        '403': { description: 'Action is not authorized' }
+  /api/marketing/google/start:
+    post:
+      tags: [Legacy deployed API]
+      summary: Start Google Contacts OAuth
+      x-laravel-implementation: pending
+      responses:
+        '200': { description: OAuth authorization redirect details }
+        '401': { description: Authentication required }
+  /api/marketing/google/callback:
+    get:
+      tags: [Legacy deployed API]
+      summary: Complete Google Contacts OAuth callback
+      x-laravel-implementation: pending
+      parameters:
+        - name: code
+          in: query
+          schema: { type: string }
+        - name: state
+          in: query
+          schema: { type: string }
+      responses:
+        '302': { description: 'Redirect after callback handling' }
+        '400': { description: Invalid or expired OAuth state }
+  /api/marketing/jobs:
+    post:
+      tags: [Legacy deployed API]
+      summary: Run the protected Google Contacts background job
+      description: Inventory only; requires the configured bearer secret and an authorized marketing owner.
+      x-laravel-implementation: pending
+      security:
+        - MarketingJobBearer: []
+      responses:
+        '200': { description: Job step result }
+        '401': { description: Invalid job credential }
+        '403': { description: 'Marketing owner authorization is required' }
+  /api/marketing/webhook:
+    get:
+      tags: [Legacy deployed API]
+      summary: Verify Meta webhook subscription
+      x-laravel-implementation: pending
+      parameters:
+        - name: hub.mode
+          in: query
+          schema: { type: string }
+        - name: hub.verify_token
+          in: query
+          schema: { type: string }
+        - name: hub.challenge
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Webhook challenge accepted }
+        '403': { description: Verification rejected }
+    post:
+      tags: [Legacy deployed API]
+      summary: Receive signed Meta webhook event
+      x-laravel-implementation: pending
+      parameters:
+        - name: X-Hub-Signature-256
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200': { description: 'Signed event accepted or safely acknowledged' }
+        '401': { description: Signature validation failed }
+  /api/marketing/whatsapp/status:
+    get:
+      tags: [Legacy deployed API]
+      summary: Read test-only WhatsApp integration status
+      description: Status and configuration only; this route does not send messages.
+      x-laravel-implementation: pending
+      responses:
+        '200': { description: WhatsApp provider status }
+        '401': { description: Authentication required }
+  /api/source-import:
+    get:
+      tags: [Legacy deployed API]
+      summary: Read resumable source-import plan and progress
+      x-laravel-implementation: pending
+      responses:
+        '200': { description: 'Batch, plan, and progress metadata' }
+        '401': { description: Authentication required }
+    post:
+      tags: [Legacy deployed API]
+      summary: Advance resumable source-import workflow
+      description: Inventory only; the legacy client downloads a complete backup first and submits bounded idempotent steps.
+      x-laravel-implementation: pending
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                batch_id: { type: string }
+                plan_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+                action: { type: string }
+                index: { type: integer, minimum: 0 }
+                count: { type: integer, minimum: 0, maximum: 25 }
+      responses:
+        '200': { description: 'Import progress; completed steps are retained for resumption' }
+        '400': { description: 'Invalid batch, plan digest, or step' }
+        '401': { description: Authentication required }
+components:
+  securitySchemes:
+    HubSession:
+      type: apiKey
+      in: cookie
+      name: hub_session
+    MarketingJobBearer:
+      type: http
+      scheme: bearer
+  parameters:
+    Search:
+      name: search
+      in: query
+      schema: { type: string }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    QuotationId:
+      name: quotationId
+      in: path
+      required: true
+      schema: { type: string }
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema: { type: string }
+    ProposalId:
+      name: proposalId
+      in: path
+      required: true
+      schema: { type: string }
+    PurchaseOrderId:
+      name: purchaseOrderId
+      in: path
+      required: true
+      schema: { type: string }
+  schemas:
+    Identity:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        name: { type: string }
+        role: { type: string, enum: [admin, manager, member] }
+    QuotationInput:
+      type: object
+      required: [clientName, projectName]
+      properties:
+        clientName: { type: string, minLength: 1 }
+        projectName: { type: string, minLength: 1 }
+        tax: { type: number, minimum: 0 }
+        terms: { type: string }
+        lines:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            properties:
+              itemId: { type: string }
+              description: { type: string }
+              specification: { type: string }
+              unit: { type: string }
+              quantity: { type: number }
+              rate: { type: number, minimum: 0 }
+              conditions: { type: string }
+    Page:
+      type: object
+      properties:
+        source: { type: string }
+        items: { type: array, items: { type: object, additionalProperties: true } }
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+  responses:
+    Unauthorized:
+      description: Authentication is required
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: The authenticated identity lacks this permission
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: The requested record was not found in the active organization
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Request data failed validation
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    PagedItems:
+      description: A page of organization-scoped items
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Page' }

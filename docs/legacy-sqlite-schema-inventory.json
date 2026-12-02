@@ -1,0 +1,4736 @@
+{
+    "source_file": "elite-mboq.sqlite",
+    "read_only": true,
+    "objects": {
+        "tables": 55,
+        "views": 0,
+        "triggers": 0
+    },
+    "total_rows": 41922,
+    "foreign_key_violations": 0,
+    "tables": [
+        {
+            "name": "__appgarden_migrations",
+            "row_count": 20,
+            "create_sql": "CREATE TABLE \"__appgarden_migrations\"(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT UNIQUE,applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "INTEGER",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "name",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "applied_at",
+                    "type": "TIMESTAMP",
+                    "notnull": 1,
+                    "dflt_value": "CURRENT_TIMESTAMP",
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex___appgarden_migrations_1",
+                    "unique": 1,
+                    "origin": "u",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 1,
+                            "name": "name"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "__hostinger_import",
+            "row_count": 1,
+            "create_sql": "CREATE TABLE \"__hostinger_import\" (\"id\" INTEGER PRIMARY KEY, \"imported_at\" TEXT NOT NULL, \"format\" TEXT NOT NULL)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "INTEGER",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "imported_at",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "format",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": []
+        },
+        {
+            "name": "categories",
+            "row_count": 9,
+            "create_sql": "CREATE TABLE `categories` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "name",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_categories_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "clients",
+            "row_count": 4,
+            "create_sql": "CREATE TABLE `clients` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`name_key` text NOT NULL,\n\t`created` text NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "name",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "name_key",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "clients_name_key_unique",
+                    "unique": 1,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 2,
+                            "name": "name_key"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_clients_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "content_cleanup_audit",
+            "row_count": 1710,
+            "create_sql": "CREATE TABLE `content_cleanup_audit` (\n\t`item_id` text PRIMARY KEY NOT NULL,\n\t`before_title` text NOT NULL,\n\t`before_description` text NOT NULL,\n\t`after_title` text NOT NULL,\n\t`after_description` text NOT NULL,\n\t`updated` text NOT NULL,\n\tFOREIGN KEY (`item_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "item_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "before_title",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "before_description",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "after_title",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "after_description",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "item_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_content_cleanup_audit_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "item_id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "history",
+            "row_count": 6844,
+            "create_sql": "CREATE TABLE `history` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`item_id` text,\n\t`source_id` text,\n\t`rate` real,\n\t`data` text NOT NULL,\n\tFOREIGN KEY (`item_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`source_id`) REFERENCES `sources`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "item_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "source_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "rate",
+                    "type": "REAL",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "sources",
+                    "from": "source_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 1,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "item_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_history_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "imports",
+            "row_count": 2127,
+            "create_sql": "CREATE TABLE `imports` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`created` text NOT NULL,\n\t`details` text NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "details",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_imports_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "issues",
+            "row_count": 934,
+            "create_sql": "CREATE TABLE `issues` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`source_id` text,\n\t`kind` text NOT NULL,\n\t`data` text NOT NULL,\n\t`resolution` text,\n\t`status` text DEFAULT 'Open' NOT NULL,\n\tFOREIGN KEY (`source_id`) REFERENCES `sources`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "source_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "kind",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "resolution",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "'Open'",
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "sources",
+                    "from": "source_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "name": "item_content",
+            "row_count": 3913,
+            "create_sql": "CREATE TABLE `item_content` (\n\t`item_id` text PRIMARY KEY NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text NOT NULL,\n\t`provenance` text NOT NULL,\n\t`version` text NOT NULL,\n\t`updated` text NOT NULL,\n\tFOREIGN KEY (`item_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "item_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "title",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "description",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "provenance",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "version",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "item_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_item_content_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "item_id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "item_merges",
+            "row_count": 460,
+            "create_sql": "CREATE TABLE `item_merges` (\n\t`duplicate_id` text PRIMARY KEY NOT NULL,\n\t`canonical_id` text NOT NULL,\n\t`group_id` text NOT NULL,\n\t`created` text NOT NULL,\n\tFOREIGN KEY (`duplicate_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`canonical_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`group_id`) REFERENCES `merge_groups`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "duplicate_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "canonical_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "group_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "merge_groups",
+                    "from": "group_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 1,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "canonical_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 2,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "duplicate_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_item_merges_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "duplicate_id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "items",
+            "row_count": 3913,
+            "create_sql": "CREATE TABLE `items` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`category_id` text,\n\t`spec_id` text,\n\t`unit` text NOT NULL,\n\t`rate` real,\n\t`historical_max` real,\n\t`manual_lock` integer DEFAULT 0 NOT NULL,\n\t`status` text DEFAULT 'Review' NOT NULL,\n\t`condition_source` text,\n\tFOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`spec_id`) REFERENCES `specifications`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`condition_source`) REFERENCES `sources`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "category_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "spec_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "unit",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "rate",
+                    "type": "REAL",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "historical_max",
+                    "type": "REAL",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "manual_lock",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "0",
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "'Review'",
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "condition_source",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "sources",
+                    "from": "condition_source",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 1,
+                    "seq": 0,
+                    "table": "specifications",
+                    "from": "spec_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 2,
+                    "seq": 0,
+                    "table": "categories",
+                    "from": "category_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_items_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "merge_groups",
+            "row_count": 241,
+            "create_sql": "CREATE TABLE `merge_groups` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`canonical_id` text NOT NULL,\n\t`data` text NOT NULL,\n\t`created` text NOT NULL,\n\tFOREIGN KEY (`canonical_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "canonical_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "canonical_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_merge_groups_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "merge_members",
+            "row_count": 701,
+            "create_sql": "CREATE TABLE `merge_members` (\n\t`group_id` text NOT NULL,\n\t`item_id` text NOT NULL,\n\t`snapshot` text NOT NULL,\n\tPRIMARY KEY(`group_id`, `item_id`),\n\tFOREIGN KEY (`group_id`) REFERENCES `merge_groups`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`item_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "group_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "item_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                },
+                {
+                    "cid": 2,
+                    "name": "snapshot",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "item_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 1,
+                    "seq": 0,
+                    "table": "merge_groups",
+                    "from": "group_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_merge_members_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "group_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "item_id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_accounts",
+            "row_count": 1,
+            "create_sql": "CREATE TABLE `mkt_accounts` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`label` text NOT NULL,\r\n\t`kind` text NOT NULL,\r\n\t`owner` text NOT NULL,\r\n\t`email` text DEFAULT '' NOT NULL,\r\n\t`google_id` text,\r\n\t`status` text DEFAULT 'Active' NOT NULL,\r\n\t`credentials` text DEFAULT '' NOT NULL,\r\n\t`sync_token` text DEFAULT '' NOT NULL,\r\n\t`last_sync` text,\r\n\t`last_error` text DEFAULT '' NOT NULL,\r\n\t`daily_enabled` integer DEFAULT 0 NOT NULL,\r\n\t`next_sync` text,\r\n\t`created` text NOT NULL,\r\n\t`updated` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "label",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "kind",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "owner",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "email",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "google_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "'Active'",
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "credentials",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "sync_token",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 9,
+                    "name": "last_sync",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 10,
+                    "name": "last_error",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 11,
+                    "name": "daily_enabled",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "0",
+                    "pk": 0
+                },
+                {
+                    "cid": 12,
+                    "name": "next_sync",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 13,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 14,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_accounts_google_owner",
+                    "unique": 1,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 5,
+                            "name": "google_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 3,
+                            "name": "owner"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_mkt_accounts_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_audit",
+            "row_count": 17,
+            "create_sql": "CREATE TABLE `mkt_audit` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`action` text NOT NULL,\r\n\t`entity` text NOT NULL,\r\n\t`actor` text NOT NULL,\r\n\t`data` text NOT NULL,\r\n\t`created` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "action",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "entity",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_audit_entity",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 2,
+                            "name": "entity"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 5,
+                            "name": "created"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_mkt_audit_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_campaigns",
+            "row_count": 1,
+            "create_sql": "CREATE TABLE `mkt_campaigns` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`company` text NOT NULL,\r\n\t`name` text NOT NULL,\r\n\t`relationship` text DEFAULT '' NOT NULL,\r\n\t`template_id` text,\r\n\t`media_id` text,\r\n\t`body` text NOT NULL,\r\n\t`state` text DEFAULT 'Draft' NOT NULL,\r\n\t`scheduled_at` text,\r\n\t`audience_hash` text DEFAULT '' NOT NULL,\r\n\t`approved_hash` text DEFAULT '' NOT NULL,\r\n\t`approved_by` text,\r\n\t`approved_at` text,\r\n\t`test_passed_at` text,\r\n\t`rate` text DEFAULT '' NOT NULL,\r\n\t`max_spend` text DEFAULT '' NOT NULL,\r\n\t`created` text NOT NULL,\r\n\t`updated` text NOT NULL,\r\n\t`actor` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "company",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "name",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "relationship",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "template_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "media_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "body",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "state",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "'Draft'",
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "scheduled_at",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 9,
+                    "name": "audience_hash",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 10,
+                    "name": "approved_hash",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 11,
+                    "name": "approved_by",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 12,
+                    "name": "approved_at",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 13,
+                    "name": "test_passed_at",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 14,
+                    "name": "rate",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 15,
+                    "name": "max_spend",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 16,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 17,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 18,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_campaigns_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_conflicts",
+            "row_count": 22,
+            "create_sql": "CREATE TABLE `mkt_conflicts` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`contact_id` text NOT NULL,\r\n\t`candidates` text NOT NULL,\r\n\t`reason` text NOT NULL,\r\n\t`status` text DEFAULT 'Open' NOT NULL,\r\n\t`created` text NOT NULL,\r\n\t`resolved` text,\r\n\t`actor` text NOT NULL,\r\n\tFOREIGN KEY (`contact_id`) REFERENCES `mkt_contacts`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "contact_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "candidates",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "reason",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "'Open'",
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "resolved",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_contacts",
+                    "from": "contact_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_conflicts_contact",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 1,
+                            "name": "contact_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 4,
+                            "name": "status"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_mkt_conflicts_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_consents",
+            "row_count": 0,
+            "create_sql": "CREATE TABLE `mkt_consents` (\r\n\t`contact_id` text NOT NULL,\r\n\t`company` text NOT NULL,\r\n\t`phone` text NOT NULL,\r\n\t`status` text NOT NULL,\r\n\t`evidence` text NOT NULL,\r\n\t`source` text NOT NULL,\r\n\t`opted_at` text NOT NULL,\r\n\t`updated` text NOT NULL,\r\n\t`actor` text NOT NULL,\r\n\tPRIMARY KEY(`contact_id`, `company`, `phone`),\r\n\tFOREIGN KEY (`contact_id`) REFERENCES `mkt_contacts`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "contact_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "company",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                },
+                {
+                    "cid": 2,
+                    "name": "phone",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 3
+                },
+                {
+                    "cid": 3,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "evidence",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "source",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "opted_at",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_contacts",
+                    "from": "contact_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_consents_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "contact_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "company"
+                        },
+                        {
+                            "seqno": 2,
+                            "cid": 2,
+                            "name": "phone"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_contacts",
+            "row_count": 1008,
+            "create_sql": "CREATE TABLE `mkt_contacts` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`name` text NOT NULL,\r\n\t`name_key` text NOT NULL,\r\n\t`organization` text DEFAULT '' NOT NULL,\r\n\t`notes` text DEFAULT '' NOT NULL,\r\n\t`relationship` text,\r\n\t`classification` text DEFAULT 'Unassigned' NOT NULL,\r\n\t`status` text DEFAULT 'Active' NOT NULL,\r\n\t`first_imported` text NOT NULL,\r\n\t`last_synced` text NOT NULL,\r\n\t`last_seen` text NOT NULL,\r\n\t`classified_at` text,\r\n\t`classified_by` text,\r\n\t`updated` text NOT NULL,\r\n\t`merged_into` text\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "name",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "name_key",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "organization",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "notes",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "relationship",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "classification",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "'Unassigned'",
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "'Active'",
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "first_imported",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 9,
+                    "name": "last_synced",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 10,
+                    "name": "last_seen",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 11,
+                    "name": "classified_at",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 12,
+                    "name": "classified_by",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 13,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 14,
+                    "name": "merged_into",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_contacts_name",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 2,
+                            "name": "name_key"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_mkt_contacts_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_emails",
+            "row_count": 138,
+            "create_sql": "CREATE TABLE `mkt_emails` (\r\n\t`source_id` text NOT NULL,\r\n\t`value` text NOT NULL,\r\n\tPRIMARY KEY(`source_id`, `value`),\r\n\tFOREIGN KEY (`source_id`) REFERENCES `mkt_source_contacts`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "source_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "value",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_source_contacts",
+                    "from": "source_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_emails_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "source_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "value"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_exclusions",
+            "row_count": 0,
+            "create_sql": "CREATE TABLE `mkt_exclusions` (\r\n\t`contact_id` text NOT NULL,\r\n\t`company` text NOT NULL,\r\n\t`reason` text NOT NULL,\r\n\t`active` integer DEFAULT 1 NOT NULL,\r\n\t`updated` text NOT NULL,\r\n\tPRIMARY KEY(`contact_id`, `company`),\r\n\tFOREIGN KEY (`contact_id`) REFERENCES `mkt_contacts`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "contact_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "company",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                },
+                {
+                    "cid": 2,
+                    "name": "reason",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "active",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "1",
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_contacts",
+                    "from": "contact_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_exclusions_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "contact_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "company"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_import_changes",
+            "row_count": 1008,
+            "create_sql": "CREATE TABLE `mkt_import_changes` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`import_id` text NOT NULL,\r\n\t`source_id` text NOT NULL,\r\n\t`before` text NOT NULL,\r\n\t`after_hash` text NOT NULL,\r\n\t`created` text NOT NULL,\r\n\tFOREIGN KEY (`import_id`) REFERENCES `mkt_imports`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "import_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "source_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "before",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "after_hash",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_imports",
+                    "from": "import_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_changes_import",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 1,
+                            "name": "import_id"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_mkt_import_changes_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_imports",
+            "row_count": 1,
+            "create_sql": "CREATE TABLE `mkt_imports` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`account_id` text NOT NULL,\r\n\t`fingerprint` text NOT NULL,\r\n\t`mode` text NOT NULL,\r\n\t`status` text NOT NULL,\r\n\t`payload` text NOT NULL,\r\n\t`summary` text NOT NULL,\r\n\t`cursor` integer DEFAULT 0 NOT NULL,\r\n\t`base_revision` integer DEFAULT 0 NOT NULL,\r\n\t`created` text NOT NULL,\r\n\t`applied_at` text,\r\n\t`actor` text NOT NULL,\r\n\tFOREIGN KEY (`account_id`) REFERENCES `mkt_accounts`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "account_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "fingerprint",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "mode",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "payload",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "summary",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "cursor",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "0",
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "base_revision",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "0",
+                    "pk": 0
+                },
+                {
+                    "cid": 9,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 10,
+                    "name": "applied_at",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 11,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_accounts",
+                    "from": "account_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_imports_source_file",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 1,
+                            "name": "account_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 2,
+                            "name": "fingerprint"
+                        },
+                        {
+                            "seqno": 2,
+                            "cid": 3,
+                            "name": "mode"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_mkt_imports_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_jobs",
+            "row_count": 6,
+            "create_sql": "CREATE TABLE `mkt_jobs` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`kind` text NOT NULL,\r\n\t`entity` text NOT NULL,\r\n\t`status` text NOT NULL,\r\n\t`payload` text NOT NULL,\r\n\t`cursor` text DEFAULT '' NOT NULL,\r\n\t`attempts` integer DEFAULT 0 NOT NULL,\r\n\t`next_run` text NOT NULL,\r\n\t`locked_until` text,\r\n\t`last_error` text DEFAULT '' NOT NULL,\r\n\t`created` text NOT NULL,\r\n\t`updated` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "kind",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "entity",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "payload",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "cursor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "attempts",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "0",
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "next_run",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "locked_until",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 9,
+                    "name": "last_error",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 10,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 11,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_jobs_entity_status",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 2,
+                            "name": "entity"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 3,
+                            "name": "status"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_mkt_jobs_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_media",
+            "row_count": 0,
+            "create_sql": "CREATE TABLE `mkt_media` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`name` text NOT NULL,\r\n\t`mime` text NOT NULL,\r\n\t`data` text NOT NULL,\r\n\t`hash` text NOT NULL,\r\n\t`created` text NOT NULL,\r\n\t`actor` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "name",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "mime",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "hash",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_media_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_memberships",
+            "row_count": 3,
+            "create_sql": "CREATE TABLE `mkt_memberships` (\r\n\t`contact_id` text NOT NULL,\r\n\t`company` text NOT NULL,\r\n\tPRIMARY KEY(`contact_id`, `company`),\r\n\tFOREIGN KEY (`contact_id`) REFERENCES `mkt_contacts`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "contact_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "company",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_contacts",
+                    "from": "contact_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_memberships_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "contact_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "company"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_merges",
+            "row_count": 0,
+            "create_sql": "CREATE TABLE `mkt_merges` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`from_id` text NOT NULL,\r\n\t`to_id` text NOT NULL,\r\n\t`snapshot` text NOT NULL,\r\n\t`status` text NOT NULL,\r\n\t`created` text NOT NULL,\r\n\t`actor` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "from_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "to_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "snapshot",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_merges_target",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 2,
+                            "name": "to_id"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_mkt_merges_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_oauth_states",
+            "row_count": 1,
+            "create_sql": "CREATE TABLE `mkt_oauth_states` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`actor` text NOT NULL,\r\n\t`browser_hash` text NOT NULL,\r\n\t`verifier` text NOT NULL,\r\n\t`expires` text NOT NULL,\r\n\t`created` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "browser_hash",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "verifier",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "expires",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_oauth_states_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_phones",
+            "row_count": 914,
+            "create_sql": "CREATE TABLE `mkt_phones` (\r\n\t`source_id` text NOT NULL,\r\n\t`value` text NOT NULL,\r\n\t`raw` text NOT NULL,\r\n\t`valid` integer NOT NULL,\r\n\tPRIMARY KEY(`source_id`, `value`),\r\n\tFOREIGN KEY (`source_id`) REFERENCES `mkt_source_contacts`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "source_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "value",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                },
+                {
+                    "cid": 2,
+                    "name": "raw",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "valid",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_source_contacts",
+                    "from": "source_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_phones_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "source_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "value"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_recipients",
+            "row_count": 1,
+            "create_sql": "CREATE TABLE `mkt_recipients` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`campaign_id` text NOT NULL,\r\n\t`contact_id` text NOT NULL,\r\n\t`phone` text NOT NULL,\r\n\t`status` text NOT NULL,\r\n\t`wamid` text DEFAULT '' NOT NULL,\r\n\t`error` text DEFAULT '' NOT NULL,\r\n\t`attempts` integer DEFAULT 0 NOT NULL,\r\n\t`updated` text NOT NULL,\r\n\tFOREIGN KEY (`campaign_id`) REFERENCES `mkt_campaigns`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "campaign_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "contact_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "phone",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "wamid",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "error",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "attempts",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "0",
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_campaigns",
+                    "from": "campaign_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_recipients_wamid",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 5,
+                            "name": "wamid"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "mkt_recipients_campaign",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 1,
+                            "name": "campaign_id"
+                        }
+                    ]
+                },
+                {
+                    "seq": 2,
+                    "name": "sqlite_autoindex_mkt_recipients_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_roles",
+            "row_count": 0,
+            "create_sql": "CREATE TABLE `mkt_roles` (\r\n\t`actor` text NOT NULL,\r\n\t`company` text NOT NULL,\r\n\t`role` text NOT NULL,\r\n\tPRIMARY KEY(`actor`, `company`)\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "company",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                },
+                {
+                    "cid": 2,
+                    "name": "role",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_roles_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "actor"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "company"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_source_contacts",
+            "row_count": 1008,
+            "create_sql": "CREATE TABLE `mkt_source_contacts` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`account_id` text NOT NULL,\r\n\t`external_id` text NOT NULL,\r\n\t`contact_id` text NOT NULL,\r\n\t`raw` text NOT NULL,\r\n\t`checksum` text NOT NULL,\r\n\t`active` integer DEFAULT 1 NOT NULL,\r\n\t`first_imported` text NOT NULL,\r\n\t`last_synced` text NOT NULL,\r\n\t`last_seen` text NOT NULL,\r\n\t`deleted_at` text,\r\n\tFOREIGN KEY (`account_id`) REFERENCES `mkt_accounts`(`id`) ON UPDATE no action ON DELETE no action,\r\n\tFOREIGN KEY (`contact_id`) REFERENCES `mkt_contacts`(`id`) ON UPDATE no action ON DELETE no action\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "account_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "external_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "contact_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "raw",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "checksum",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "active",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "1",
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "first_imported",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "last_synced",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 9,
+                    "name": "last_seen",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 10,
+                    "name": "deleted_at",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "mkt_contacts",
+                    "from": "contact_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 1,
+                    "seq": 0,
+                    "table": "mkt_accounts",
+                    "from": "account_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "mkt_sources_external",
+                    "unique": 1,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 1,
+                            "name": "account_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 2,
+                            "name": "external_id"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "mkt_sources_contact",
+                    "unique": 0,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 3,
+                            "name": "contact_id"
+                        }
+                    ]
+                },
+                {
+                    "seq": 2,
+                    "name": "sqlite_autoindex_mkt_source_contacts_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_state",
+            "row_count": 7,
+            "create_sql": "CREATE TABLE `mkt_state` (\r\n\t`key` text PRIMARY KEY NOT NULL,\r\n\t`value` text NOT NULL,\r\n\t`updated` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "key",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "value",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_state_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "key"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_suppressions",
+            "row_count": 0,
+            "create_sql": "CREATE TABLE `mkt_suppressions` (\r\n\t`company` text NOT NULL,\r\n\t`phone` text NOT NULL,\r\n\t`reason` text NOT NULL,\r\n\t`created` text NOT NULL,\r\n\t`actor` text NOT NULL,\r\n\tPRIMARY KEY(`company`, `phone`)\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "company",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "phone",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                },
+                {
+                    "cid": 2,
+                    "name": "reason",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_suppressions_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "company"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "phone"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_templates",
+            "row_count": 5,
+            "create_sql": "CREATE TABLE `mkt_templates` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`company` text NOT NULL,\r\n\t`name` text NOT NULL,\r\n\t`language` text NOT NULL,\r\n\t`category` text NOT NULL,\r\n\t`status` text NOT NULL,\r\n\t`components` text NOT NULL,\r\n\t`meta_id` text DEFAULT '' NOT NULL,\r\n\t`synced_at` text,\r\n\t`created` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "company",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "name",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "language",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "category",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "components",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "meta_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "synced_at",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 9,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_templates_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "mkt_webhook_events",
+            "row_count": 0,
+            "create_sql": "CREATE TABLE `mkt_webhook_events` (\r\n\t`id` text PRIMARY KEY NOT NULL,\r\n\t`company` text NOT NULL,\r\n\t`kind` text NOT NULL,\r\n\t`payload` text NOT NULL,\r\n\t`created` text NOT NULL\r\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "company",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "kind",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "payload",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_mkt_webhook_events_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "number_counters",
+            "row_count": 23,
+            "create_sql": "CREATE TABLE `number_counters` (\n\t`scope` text PRIMARY KEY NOT NULL,\n\t`value` integer NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "scope",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "value",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_number_counters_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "scope"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "purchase_orders",
+            "row_count": 3,
+            "create_sql": "CREATE TABLE purchase_orders (\n id text PRIMARY KEY NOT NULL,\n quote_id text NOT NULL UNIQUE REFERENCES quotations(id),\n po_number text NOT NULL,\n quote_number text NOT NULL,\n client text NOT NULL,\n project text NOT NULL,\n snapshot text NOT NULL,\n created text NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "quote_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "po_number",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "quote_number",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "client",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "project",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "snapshot",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "quotations",
+                    "from": "quote_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_purchase_orders_2",
+                    "unique": 1,
+                    "origin": "u",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 1,
+                            "name": "quote_id"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_purchase_orders_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "questions",
+            "row_count": 2099,
+            "create_sql": "CREATE TABLE `questions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`item_id` text,\n\t`question` text NOT NULL,\n\t`answer` text,\n\t`status` text DEFAULT 'Open' NOT NULL,\n\tFOREIGN KEY (`item_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "item_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "question",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "answer",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "'Open'",
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "item_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_questions_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "quotation_autosave_versions",
+            "row_count": 163,
+            "create_sql": "CREATE TABLE `quotation_autosave_versions` (\n\t`draft_id` text NOT NULL,\n\t`version` integer NOT NULL,\n\t`updated` text NOT NULL,\n\tPRIMARY KEY(`draft_id`, `version`),\n\tFOREIGN KEY (`draft_id`) REFERENCES `quotation_drafts`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "draft_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "version",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                },
+                {
+                    "cid": 2,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "quotation_drafts",
+                    "from": "draft_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_quotation_autosave_versions_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "draft_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "version"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "quotation_drafts",
+            "row_count": 15,
+            "create_sql": "CREATE TABLE `quotation_drafts` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`data` text NOT NULL,\n\t`quote_id` text,\n\t`version` integer DEFAULT 0 NOT NULL,\n\t`updated` text NOT NULL,\n\t`actor` text NOT NULL,\n\t`parent_id` text, `deleted` integer DEFAULT 0 NOT NULL, validation_issue text NOT NULL DEFAULT '',\n\tFOREIGN KEY (`quote_id`) REFERENCES `quotations`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "quote_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "version",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "0",
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "parent_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "deleted",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": "0",
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "validation_issue",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "quotations",
+                    "from": "quote_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_quotation_drafts_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "quotation_images",
+            "row_count": 2,
+            "create_sql": "CREATE TABLE `quotation_images` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`data` text NOT NULL,\n\t`name` text NOT NULL,\n\t`created` text NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "name",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_quotation_images_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "quotation_line_approvals",
+            "row_count": 29,
+            "create_sql": "CREATE TABLE `quotation_line_approvals` (\n\t`line_id` text PRIMARY KEY NOT NULL,\n\t`status` text NOT NULL,\n\t`recorded` text NOT NULL,\n\tFOREIGN KEY (`line_id`) REFERENCES `quotation_lines`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "line_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "recorded",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "quotation_lines",
+                    "from": "line_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_quotation_line_approvals_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "line_id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "quotation_lines",
+            "row_count": 29,
+            "create_sql": "CREATE TABLE `quotation_lines` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`quote_id` text,\n\t`item_id` text,\n\t`ordinal` integer NOT NULL,\n\t`description` text NOT NULL,\n\t`specification` text NOT NULL,\n\t`unit` text NOT NULL,\n\t`quantity` real NOT NULL,\n\t`rate` real NOT NULL,\n\t`conditions` text NOT NULL,\n\tFOREIGN KEY (`quote_id`) REFERENCES `quotations`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`item_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "quote_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "item_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "ordinal",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "description",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "specification",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "unit",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "quantity",
+                    "type": "REAL",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "rate",
+                    "type": "REAL",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 9,
+                    "name": "conditions",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "item_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 1,
+                    "seq": 0,
+                    "table": "quotations",
+                    "from": "quote_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_quotation_lines_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "quotation_tracking",
+            "row_count": 7,
+            "create_sql": "CREATE TABLE `quotation_tracking` (\n\t`quote_id` text PRIMARY KEY NOT NULL,\n\t`status` text NOT NULL,\n\t`po_number` text DEFAULT '' NOT NULL,\n\t`updated` text NOT NULL,\n\tFOREIGN KEY (`quote_id`) REFERENCES `quotations`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "quote_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "po_number",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "updated",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "quotations",
+                    "from": "quote_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_quotation_tracking_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "quote_id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "quotation_variants",
+            "row_count": 2,
+            "create_sql": "CREATE TABLE `quotation_variants` (\n\t`variant_id` text NOT NULL,\n\t`source_item_id` text NOT NULL,\n\t`quote_id` text NOT NULL,\n\t`actor` text NOT NULL,\n\t`created` text NOT NULL,\n\tPRIMARY KEY(`variant_id`, `source_item_id`, `quote_id`),\n\tFOREIGN KEY (`variant_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`source_item_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`quote_id`) REFERENCES `quotations`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "variant_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "source_item_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                },
+                {
+                    "cid": 2,
+                    "name": "quote_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 3
+                },
+                {
+                    "cid": 3,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "quotations",
+                    "from": "quote_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 1,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "source_item_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                },
+                {
+                    "id": 2,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "variant_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_quotation_variants_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "variant_id"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "source_item_id"
+                        },
+                        {
+                            "seqno": 2,
+                            "cid": 2,
+                            "name": "quote_id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "quotations",
+            "row_count": 7,
+            "create_sql": "CREATE TABLE `quotations` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`client` text NOT NULL,\n\t`project` text NOT NULL,\n\t`revision` integer NOT NULL,\n\t`parent_id` text,\n\t`status` text NOT NULL,\n\t`tax` real NOT NULL,\n\t`terms` text NOT NULL,\n\t`created` text NOT NULL\n, `location` text DEFAULT '' NOT NULL, `reference` text DEFAULT '' NOT NULL, `custom_data` text DEFAULT '{}' NOT NULL, amendment_po_id text REFERENCES purchase_orders(id))",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "client",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "project",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "revision",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "parent_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "tax",
+                    "type": "REAL",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "terms",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 8,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 9,
+                    "name": "location",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 10,
+                    "name": "reference",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "''",
+                    "pk": 0
+                },
+                {
+                    "cid": 11,
+                    "name": "custom_data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": "'{}'",
+                    "pk": 0
+                },
+                {
+                    "cid": 12,
+                    "name": "amendment_po_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "purchase_orders",
+                    "from": "amendment_po_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_quotations_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "rate_events",
+            "row_count": 2198,
+            "create_sql": "CREATE TABLE `rate_events` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`item_id` text,\n\t`previous_rate` real,\n\t`new_rate` real,\n\t`action` text NOT NULL,\n\t`actor` text NOT NULL,\n\t`reason` text NOT NULL,\n\t`created` text NOT NULL,\n\tFOREIGN KEY (`item_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "item_id",
+                    "type": "TEXT",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "previous_rate",
+                    "type": "REAL",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "new_rate",
+                    "type": "REAL",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "action",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "actor",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "reason",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 7,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "item_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "name": "recipes",
+            "row_count": 0,
+            "create_sql": "CREATE TABLE `recipes` (\n\t`item_id` text PRIMARY KEY NOT NULL,\n\t`data` text NOT NULL,\n\tFOREIGN KEY (`item_id`) REFERENCES `items`(`id`) ON UPDATE no action ON DELETE no action\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "item_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "id": 0,
+                    "seq": 0,
+                    "table": "items",
+                    "from": "item_id",
+                    "to": "id",
+                    "on_update": "NO ACTION",
+                    "on_delete": "NO ACTION",
+                    "match": "NONE"
+                }
+            ],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_recipes_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "item_id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "record_numbers",
+            "row_count": 7752,
+            "create_sql": "CREATE TABLE `record_numbers` (\n\t`kind` text NOT NULL,\n\t`entity_id` text NOT NULL,\n\t`scope` text NOT NULL,\n\t`sequence` integer NOT NULL,\n\t`label` text NOT NULL,\n\tPRIMARY KEY(`kind`, `entity_id`)\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "kind",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "entity_id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 2
+                },
+                {
+                    "cid": 2,
+                    "name": "scope",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "sequence",
+                    "type": "INTEGER",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "label",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "record_numbers_label_unique",
+                    "unique": 1,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 4,
+                            "name": "label"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_record_numbers_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "kind"
+                        },
+                        {
+                            "seqno": 1,
+                            "cid": 1,
+                            "name": "entity_id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "resources",
+            "row_count": 352,
+            "create_sql": "CREATE TABLE `resources` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`kind` text NOT NULL,\n\t`description` text NOT NULL,\n\t`unit` text NOT NULL,\n\t`rate` real,\n\t`status` text NOT NULL,\n\t`data` text NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "kind",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "description",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "unit",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "rate",
+                    "type": "REAL",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 5,
+                    "name": "status",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 6,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_resources_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "sources",
+            "row_count": 303,
+            "create_sql": "CREATE TABLE `sources` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`data` text NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "name",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "data",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_sources_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "specifications",
+            "row_count": 3913,
+            "create_sql": "CREATE TABLE `specifications` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`description` text NOT NULL,\n\t`details` text NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "description",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "details",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "sqlite_autoindex_specifications_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "sqlite_sequence",
+            "row_count": 3,
+            "create_sql": "CREATE TABLE sqlite_sequence(name,seq)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "name",
+                    "type": "",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 1,
+                    "name": "seq",
+                    "type": "",
+                    "notnull": 0,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": []
+        },
+        {
+            "name": "terms_templates",
+            "row_count": 4,
+            "create_sql": "CREATE TABLE `terms_templates` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`title` text NOT NULL,\n\t`title_key` text NOT NULL,\n\t`body` text NOT NULL,\n\t`created` text NOT NULL\n)",
+            "columns": [
+                {
+                    "cid": 0,
+                    "name": "id",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 1
+                },
+                {
+                    "cid": 1,
+                    "name": "title",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 2,
+                    "name": "title_key",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 3,
+                    "name": "body",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                },
+                {
+                    "cid": 4,
+                    "name": "created",
+                    "type": "TEXT",
+                    "notnull": 1,
+                    "dflt_value": null,
+                    "pk": 0
+                }
+            ],
+            "foreign_keys": [],
+            "indexes": [
+                {
+                    "seq": 0,
+                    "name": "terms_templates_title_key_unique",
+                    "unique": 1,
+                    "origin": "c",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 2,
+                            "name": "title_key"
+                        }
+                    ]
+                },
+                {
+                    "seq": 1,
+                    "name": "sqlite_autoindex_terms_templates_1",
+                    "unique": 1,
+                    "origin": "pk",
+                    "partial": 0,
+                    "columns": [
+                        {
+                            "seqno": 0,
+                            "cid": 0,
+                            "name": "id"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
