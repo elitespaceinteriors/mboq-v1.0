@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['hub_session']);
+        $middleware->trimStrings(except: [
+            fn (Request $request): bool => $request->isMethod('post') && $request->is('api'),
+        ]);
         $middleware->alias([
             'hub.auth' => AuthenticateHubSession::class,
             'hub.capability' => RequireHubCapability::class,

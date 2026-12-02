@@ -25,15 +25,15 @@ tags:
   - name: Access Control
   - name: Hubs
   - name: Legacy deployed API
-    description: Shipped production endpoints awaiting Laravel handler migration.
+    description: Operations observed in the shipped application bundle; implementation status is recorded per operation.
 paths:
   /api:
     get:
       tags: [Legacy deployed API]
       summary: Read legacy MBOQ workspace data
-      description: Partial Laravel port of the shipped read dispatcher. Implemented views are listed in x-laravel-implemented-views; other observed views return a not-implemented response. The quotation-options view idempotently materializes historical client choices. Access uses the opaque Laravel session and MBOQ read permission.
-      x-laravel-implementation: pending
-      x-laravel-implemented-views: [pos, po, quote, quotes, quotation-options, resources, quotation-image, issues, questions, sources, meta, draft]
+      description: The legacy GET dispatcher is fully ported. The default items view supports keyword search, catalog filters, sortable table filters, and paginated results. The quotation-options view idempotently materializes historical client choices. The duplicates view returns the shipped deduplication review set with database-backed approved groups and aliases. Access uses the opaque Laravel session and MBOQ read permission.
+      x-laravel-implementation: implemented
+      x-laravel-implemented-views: [items, pos, po, quote, quotes, quotation-options, resources, quotation-image, issues, questions, sources, meta, draft, detail, duplicates]
       x-views-observed-in-shipped-handler:
         - detail
         - draft
@@ -61,7 +61,8 @@ paths:
           schema: { type: string }
         - name: q
           in: query
-          schema: { type: string }
+          description: Item search. Tokenized into up to 32 case-insensitive keywords; match selects all or any.
+          schema: { type: string, maxLength: 500 }
         - name: category
           in: query
           schema: { type: string }
@@ -73,19 +74,24 @@ paths:
           schema: { type: string }
         - name: offset
           in: query
-          schema: { type: integer, minimum: 0 }
+          description: Zero-based offset for the 60-row items page.
+          schema: { type: integer, minimum: 0, default: 0 }
         - name: table
           in: query
-          schema: { type: string }
+          description: JSON-encoded table state with filters, a rate range, sort column, and direction.
+          schema: { type: string, maxLength: 10000 }
         - name: match
           in: query
-          schema: { type: string }
+          schema: { type: string, enum: [all, any] }
       responses:
         '200':
           description: Data for the requested legacy view; quotation-image returns image bytes
           content:
             application/json:
-              schema: { type: object, additionalProperties: true }
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/LegacyItemPage' }
+                  - { type: object, additionalProperties: true }
             image/jpeg:
               schema: { type: string, format: binary }
         '401': { description: Authentication required }
@@ -94,8 +100,10 @@ paths:
     post:
       tags: [Legacy deployed API]
       summary: Execute a legacy MBOQ business action
-      description: Inventory only; the shipped route exposes the primary application write dispatcher. Exact action schemas require recovered source and must be documented before porting.
+      description: Partial port of the shipped write dispatcher. Add-client and add-terms-template require quotation-create permission; content organization/cleanup, content edits, question answers, issue resolution, quotation-image upload, optimistic-concurrency draft deletion, and expected-number quotation renumbering require quotation-update permission; quotation tracking requires quotation-update permission, and PO receipt also requires purchase-order create permission; rate, recipe, resource, unit, and validated historical-rate imports require historical-rate edit permission; item save, rate approval, run-pinned fingerprint-checked deduplication batches, record-number reports/batches, and staged source-data initialization require historical-rate approval permission. Seed loads one of eight checksum-pinned source stages in 80-row idempotent batches; seed completion checks source row-count thresholds before writing an idempotent initialization marker. Content organization imports verified content in 80-row batches and never overwrites Manual content. Content cleanup processes 40 rows from the requested offset and accepts preview=true to report changes without writing; changed text is audited and only applied when formatting preserves its technical fingerprint and every numeric measurement. Save-quote, autosave-quote, and approve-quote request contracts are documented from the shipped handler and client bundle, but those actions remain unimplemented in Laravel. All require workspace-write capability; remaining observed actions are pending.
       x-laravel-implementation: pending
+      x-laravel-pending-actions: [approve-quote, autosave-quote, save-quote]
+      x-laravel-implemented-actions: [add-client, add-terms-template, apply-deduplication, approve, cleanup-content, content, delete-draft, import-rates, number-records, organise, question, quotation-number, quotation-tracking, rate, recipe, resolve, resource, save-item, seed, seed-complete, unit, upload-quotation-image]
       x-actions-observed-in-shipped-handler:
         - add-client
         - add-terms-template
@@ -126,11 +134,42 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
+            schema:
+              anyOf:
+                - $ref: '#/components/schemas/LegacyAddClientRequest'
+                - $ref: '#/components/schemas/LegacyAddTermsTemplateRequest'
+                - $ref: '#/components/schemas/LegacyQuestionAnswerRequest'
+                - $ref: '#/components/schemas/LegacyIssueResolutionRequest'
+                - $ref: '#/components/schemas/LegacyItemUnitRequest'
+                - $ref: '#/components/schemas/LegacyItemRateRequest'
+                - $ref: '#/components/schemas/LegacyRateApprovalRequest'
+                - $ref: '#/components/schemas/LegacyItemContentRequest'
+                - $ref: '#/components/schemas/LegacySaveItemRequest'
+                - $ref: '#/components/schemas/LegacyRecipeRequest'
+                - $ref: '#/components/schemas/LegacyQuotationImageUploadRequest'
+                - $ref: '#/components/schemas/LegacyQuotationTrackingRequest'
+                - $ref: '#/components/schemas/LegacyDeduplicationRequest'
+                - $ref: '#/components/schemas/LegacyDeleteDraftRequest'
+                - $ref: '#/components/schemas/LegacyNumberingRequest'
+                - $ref: '#/components/schemas/LegacyQuotationNumberRequest'
+                - $ref: '#/components/schemas/LegacyRateImportRequest'
+                - $ref: '#/components/schemas/LegacySeedCompleteRequest'
+                - $ref: '#/components/schemas/LegacyContentCleanupRequest'
+                - $ref: '#/components/schemas/LegacyOrganiseRequest'
+                - $ref: '#/components/schemas/LegacySeedRequest'
+                - $ref: '#/components/schemas/LegacyApproveQuoteRequest'
+                - $ref: '#/components/schemas/LegacyAutosaveQuoteRequest'
+                - $ref: '#/components/schemas/LegacySaveQuoteRequest'
+                - { type: object, additionalProperties: true }
       responses:
         '200': { description: Legacy action result }
         '400': { description: Invalid action or request }
         '401': { description: Authentication required }
+        '403': { description: Workspace write capability and action-specific permission are required }
+        '409': { description: Terms template title already exists }
+        '404': { description: Quotation not found }
+        '500': { description: Seed dataset count requirements are not yet satisfied }
+        '501': { description: This legacy action has not yet been ported }
   /auth/config:
     get:
       tags: [Authentication]
@@ -522,11 +561,16 @@ paths:
     get:
       tags: [Legacy deployed API]
       summary: Export a complete business data and image backup
-      description: Inventory only; the shipped client validates the elite-mboq-backup format before source import.
-      x-laravel-implementation: pending
+      description: Downloads the version 1 elite-mboq-backup JSON snapshot from the legacy database inside a read transaction. A session whose identity matches the stored marketing owner receives marketing tables; other authenticated workspace readers receive the business tables with mkt_ tables and their attached schema objects omitted. Includes table/view/object definitions and all table rows. MySQL and MariaDB table definitions are emitted using their native SHOW CREATE statements.
+      x-laravel-implementation: implemented
       responses:
-        '200': { description: 'JSON business backup including schema, table counts, and image payloads' }
+        '200':
+          description: JSON business backup including schema, table counts, and image payloads
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LegacyBackup' }
         '401': { description: Authentication required }
+        '500': { description: Database backup failed }
   /api/export:
     get:
       tags: [Legacy deployed API]
@@ -679,11 +723,16 @@ paths:
     get:
       tags: [Legacy deployed API]
       summary: Read test-only WhatsApp integration status
-      description: Status and configuration only; this route does not send messages.
-      x-laravel-implementation: pending
+      description: Reports status from the configured hosted Meta test-account endpoint only. Requires an HTTPS URL with path /integration/status; redirects are disabled, the request times out after five seconds, and malformed or production-mode reports are rejected. This route never sends messages.
+      x-laravel-implementation: implemented
       responses:
-        '200': { description: WhatsApp provider status }
+        '200':
+          description: WhatsApp test-only provider status; unconfigured and unavailable states are returned without exposing credentials or response bodies
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LegacyWhatsAppStatus' }
         '401': { description: Authentication required }
+        '403': { description: Integration status permission is required }
   /api/source-import:
     get:
       tags: [Legacy deployed API]
@@ -792,6 +841,329 @@ components:
         page: { type: integer }
         pageSize: { type: integer }
         total: { type: integer }
+    LegacyItemPage:
+      type: object
+      required: [rows, total, keywords]
+      properties:
+        rows:
+          type: array
+          maxItems: 60
+          items: { type: object, additionalProperties: true }
+        total: { type: integer, minimum: 0 }
+        keywords: { type: array, items: { type: string } }
+    LegacyAddClientRequest:
+      type: object
+      required: [action, name]
+      properties:
+        action: { type: string, const: add-client }
+        name: { type: string, minLength: 1, maxLength: 200 }
+    LegacyAddTermsTemplateRequest:
+      type: object
+      required: [action, title, body]
+      properties:
+        action: { type: string, const: add-terms-template }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 100000 }
+    LegacyQuestionAnswerRequest:
+      type: object
+      required: [action, id, answer]
+      properties:
+        action: { type: string, const: question }
+        id: { type: string }
+        answer: { type: string, minLength: 1 }
+    LegacyIssueResolutionRequest:
+      type: object
+      required: [action, id, resolution]
+      properties:
+        action: { type: string, const: resolve }
+        id: { type: [string, integer] }
+        resolution: { type: string, minLength: 1 }
+    LegacyItemUnitRequest:
+      type: object
+      required: [action, id, unit]
+      properties:
+        action: { type: string, const: unit }
+        id: { type: string }
+        unit: { type: string, enum: [SFT, SQM, RFT, RMT, CFT, CUM, KG, 'No.', Point, Set, Lumsum] }
+    LegacyItemRateRequest:
+      type: object
+      required: [action, id, rate, reason]
+      properties:
+        action: { type: string, const: rate }
+        id: { type: string }
+        rate: { type: [number, 'null'], minimum: 0 }
+        reason: { type: string, minLength: 1 }
+    LegacyRateApprovalRequest:
+      type: object
+      required: [action, id, reason]
+      properties:
+        action: { type: string, const: approve }
+        id: { type: string }
+        reason: { type: string, minLength: 1 }
+    LegacyItemContentRequest:
+      type: object
+      required: [action, id, title, description]
+      properties:
+        action: { type: string, const: content }
+        id: { type: string }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, minLength: 1 }
+    LegacySaveItemRequest:
+      type: object
+      required: [action, id, title, description, rate, unit]
+      properties:
+        action: { type: string, const: save-item }
+        id: { type: string }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, minLength: 1 }
+        rate: { type: number, minimum: 0 }
+        unit: { type: string, enum: [SFT, SQM, RFT, RMT, CFT, CUM, KG, 'No.', Point, Set, Lumsum] }
+    LegacyRecipeRequest:
+      type: object
+      required: [action, id, recipe]
+      properties:
+        action: { type: string, const: recipe }
+        id: { type: string }
+        recipe:
+          type: object
+          required: [lines, transport, overheads, margin]
+          properties:
+            lines:
+              type: array
+              minItems: 1
+              items:
+                type: object
+                required: [kind]
+                properties:
+                  kind: { type: string, enum: [Material, Labour, Hardware] }
+                  resource_id: { type: string }
+                  client_supplied: { type: boolean }
+                  quantity: { type: number, minimum: 0 }
+                  factor: { type: number, minimum: 0 }
+                  wastage: { type: number, minimum: 0 }
+            transport: { type: number, minimum: 0 }
+            overheads: { type: number, minimum: 0 }
+            margin: { type: number, minimum: 0, exclusiveMaximum: 100 }
+    LegacyQuotationImageUploadRequest:
+      type: object
+      required: [action, data]
+      properties:
+        action: { type: string, const: upload-quotation-image }
+        name: { type: string, maxLength: 200 }
+        data: { type: string, contentEncoding: base64, maxLength: 1100000, pattern: '^[A-Za-z0-9+/]+={0,2}$' }
+    LegacyQuotationTrackingRequest:
+      type: object
+      required: [action, id, status]
+      properties:
+        action: { type: string, const: quotation-tracking }
+        id: { type: string }
+        status: { type: string, enum: [Prepared, Submitted, Negotiating, 'PO Received', Other] }
+        po_number: { type: string, maxLength: 120 }
+    LegacyDeduplicationRequest:
+      type: object
+      required: [action, run_id, offset]
+      properties:
+        action: { type: string, const: apply-deduplication }
+        run_id: { type: string, const: DEDUP-2026-10-13-V1 }
+        offset: { type: integer, minimum: 0, maximum: 241 }
+    LegacyDeleteDraftRequest:
+      type: object
+      required: [action, id, expectedVersion]
+      properties:
+        action: { type: string, const: delete-draft }
+        id: { type: string, minLength: 1 }
+        expectedVersion: { type: integer, minimum: 0 }
+    LegacyNumberingRequest:
+      oneOf:
+        - type: object
+          required: [action, report]
+          properties:
+            action: { type: string, const: number-records }
+            report: { type: boolean, const: true }
+        - type: object
+          required: [action, stage, offset]
+          properties:
+            action: { type: string, const: number-records }
+            stage: { type: string, enum: [items, specifications, quotations, drafts, resources] }
+            offset: { type: integer, minimum: 0 }
+    LegacyQuotationNumberRequest:
+      type: object
+      required: [action, id, number, expectedNumber]
+      properties:
+        action: { type: string, const: quotation-number }
+        id: { type: string, minLength: 1 }
+        number: { type: string, pattern: '^QT-\d{2}-\d{2}-[1-9]\d*(?:-R\d+(?:-Amendment)?)?$' }
+        expectedNumber: { type: string, minLength: 1 }
+    LegacyRateImportRequest:
+      type: object
+      required: [action, rows]
+      properties:
+        action: { type: string, const: import-rates }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            required: [id, source_id, sheet, row, rate]
+            properties:
+              id: { type: string, minLength: 1 }
+              source_id: { type: string, minLength: 1 }
+              sheet: { type: string, minLength: 1 }
+              row: { type: integer, minimum: 1 }
+              date: { type: string }
+              rate: { type: number, minimum: 0 }
+    LegacySeedCompleteRequest:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, const: seed-complete }
+    LegacyContentCleanupRequest:
+      type: object
+      required: [action, offset]
+      properties:
+        action: { type: string, const: cleanup-content }
+        offset: { type: integer, minimum: 0 }
+        preview: { type: boolean, default: false }
+    LegacyOrganiseRequest:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, const: organise }
+        offset: { type: integer, minimum: 0, default: 0 }
+    LegacySeedRequest:
+      type: object
+      required: [action, stage]
+      properties:
+        action: { type: string, const: seed }
+        stage: { type: string, enum: [categories, sources, specs, items, history, resources, issues, questions] }
+        offset: { type: integer, minimum: 0, default: 0 }
+    LegacyApproveQuoteRequest:
+      type: object
+      required: [action, id]
+      description: Approves saved quotation line rates, updates eligible Master BOQ rates, and records line approval events. The shipped handler rejects quotations with no lines or an unfinished linked draft.
+      properties:
+        action: { type: string, const: approve-quote }
+        id: { type: string, minLength: 1 }
+    LegacyAutosaveQuoteRequest:
+      type: object
+      required: [action, draftId, expectedVersion, client, project, tax, lines]
+      description: Optimistic-concurrency autosave. Draft IDs must match ESI-D- followed by 16–64 alphanumeric or hyphen characters; at most 200 lines are accepted. The shipped handler increments the version and returns ready/issue state.
+      properties:
+        action: { type: string, const: autosave-quote }
+        draftId: { type: string, pattern: '^ESI-D-[a-zA-Z0-9-]{16,64}$' }
+        expectedVersion: { type: integer, minimum: 0 }
+        client: { type: string }
+        project: { type: string }
+        location: { type: string, maxLength: 500 }
+        reference: { type: string, maxLength: 500 }
+        tax: { type: number, minimum: 0, maximum: 100 }
+        terms: { type: string }
+        parentId: { type: [string, 'null'] }
+        customColumns:
+          type: array
+          maxItems: 10
+          items: { $ref: '#/components/schemas/LegacyQuotationCustomColumn' }
+        lines:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/LegacyQuotationLineInput' }
+    LegacySaveQuoteRequest:
+      type: object
+      required: [action, client, project, tax, lines]
+      description: Saves a quotation with 1–200 lines. Existing quoteId updates that quotation; parentId creates a revision/amendment under the shipped numbering rules. Every line requires a positive quantity and a valid nonnegative rate, including explicit zero when intended.
+      properties:
+        action: { type: string, const: save-quote }
+        quoteId: { type: string }
+        parentId: { type: string }
+        client: { type: string, minLength: 1 }
+        project: { type: string, minLength: 1 }
+        location: { type: string, maxLength: 500 }
+        reference: { type: string, maxLength: 500 }
+        tax: { type: number, minimum: 0, maximum: 100 }
+        terms: { type: string }
+        customColumns:
+          type: array
+          maxItems: 10
+          items: { $ref: '#/components/schemas/LegacyQuotationCustomColumn' }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: { $ref: '#/components/schemas/LegacyQuotationLineInput' }
+    LegacyQuotationCustomColumn:
+      type: object
+      required: [id, title, type]
+      properties:
+        id: { type: string }
+        title: { type: string, minLength: 1, maxLength: 80 }
+        type: { type: string, enum: [text, image, text-image] }
+    LegacyQuotationLineInput:
+      type: object
+      required: [id, quantity]
+      properties:
+        id: { type: string, minLength: 1, description: Existing item ID or NEW- prefixed quotation item ID. }
+        quantity: { type: number, exclusiveMinimum: 0 }
+        unit: { type: string }
+        rate: { oneOf: [{ type: number, minimum: 0 }, { type: string, const: '' }] }
+        description: { type: string, maxLength: 120 }
+        specification: { type: string, maxLength: 100000 }
+        category_id: { type: string }
+        extra:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              text: { type: string, maxLength: 5000 }
+              imageId: { type: string }
+        rowKey: { type: string }
+    LegacyWhatsAppStatus:
+      type: object
+      required: [connected, state, checkedAt, message]
+      properties:
+        connected: { type: boolean }
+        state: { type: string, enum: [not_configured, unavailable, connected] }
+        checkedAt: { type: string, format: date-time }
+        message: { type: string }
+        mode: { type: string, const: meta-test-only }
+        sendingEnabled: { type: boolean, description: Provider report's test-mode flag; this Laravel route exposes no sending action. }
+        accountConnected: { type: boolean }
+        metrics:
+          type: object
+          required: [contacts, suppressed, submitted, delivered, read, replies, failed]
+          properties:
+            contacts: { type: integer, minimum: 0 }
+            suppressed: { type: integer, minimum: 0 }
+            submitted: { type: integer, minimum: 0 }
+            delivered: { type: integer, minimum: 0 }
+            read: { type: integer, minimum: 0 }
+            replies: { type: integer, minimum: 0 }
+            failed: { type: integer, minimum: 0 }
+    LegacyBackup:
+      type: object
+      required: [format, version, exportedAt, schema, tables, counts]
+      properties:
+        format: { type: string, const: elite-mboq-backup }
+        version: { type: integer, const: 1 }
+        exportedAt: { type: string, format: date-time }
+        schema:
+          type: array
+          items:
+            type: object
+            required: [type, name, tbl_name, sql]
+            properties:
+              type: { type: string, enum: [table, view, index, trigger, procedure, function, event] }
+              name: { type: string }
+              tbl_name: { type: [string, 'null'] }
+              sql: { type: string }
+        tables:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: object, additionalProperties: true }
+        counts:
+          type: object
+          additionalProperties: { type: integer, minimum: 0 }
     Error:
       type: object
       properties:

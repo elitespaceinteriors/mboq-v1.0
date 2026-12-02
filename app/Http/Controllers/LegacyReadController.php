@@ -40,6 +40,7 @@ final class LegacyReadController
 
         try {
             return match ((string) $request->query('action', 'items')) {
+                'items' => $this->items($legacy, $request),
                 'pos' => response()->json(['rows' => $legacy->table('purchase_orders')
                     ->orderByDesc('created')->get(['id', 'quote_id', 'po_number', 'quote_number', 'client', 'project', 'created'])]),
                 'po' => $this->purchaseOrder($legacy, (string) $request->query('id', '')),
@@ -49,6 +50,7 @@ final class LegacyReadController
                 'quotes' => $this->quotations($legacy),
                 'draft' => $this->draft($legacy, $request),
                 'detail' => $this->itemDetail($legacy, (string) $request->query('id', '')),
+                'duplicates' => $this->duplicates($legacy),
                 'issues' => $this->issues($legacy),
                 'questions' => $this->questions($legacy),
                 'resources' => $this->resources($legacy),
@@ -78,6 +80,247 @@ final class LegacyReadController
 
         return response()->json([...$snapshot, 'isPO' => true, 'poId' => $record->id, 'quote' => $quote]);
     }
+
+    private function duplicates($legacy): JsonResponse
+    {
+        $analysis = json_decode(
+            (string) file_get_contents(resource_path('legacy/dedup-analysis.json')),
+            true,
+            flags: JSON_THROW_ON_ERROR,
+        );
+        $groups = $legacy->table('merge_groups')->orderBy('id')->get(['id', 'canonical_id', 'data', 'created'])
+            ->map(static function (object $group): array {
+                $data = json_decode((string) $group->data, true, flags: JSON_THROW_ON_ERROR);
+                $before = is_array($data['canonical_before'] ?? null) ? $data['canonical_before'] : [];
+                $summary = [
+                    'similarity' => $data['similarity'] ?? null,
+                    'canonical_before' => ['description' => $before['description'] ?? null],
+                    'selected_rate' => $data['selected_rate'] ?? null,
+                    'historical_max' => $data['historical_max'] ?? null,
+                ];
+
+                return [
+                    'id' => $group->id,
+                    'canonical_id' => $group->canonical_id,
+                    'data' => json_encode($summary, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    'created' => $group->created,
+                ];
+            })->all();
+
+        return response()->json([
+            'analysis' => [
+                'run_id' => $analysis['run_id'],
+                'analyzed_at' => $analysis['analyzed_at'],
+                'items' => $analysis['items'],
+                'comparisons' => $analysis['comparisons'],
+                'blocked_candidates' => $analysis['blocked_candidates'],
+            ],
+            'groups' => $groups,
+            'aliases' => $legacy->table('item_merges')->get(),
+            'review' => $analysis['review'],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function items($legacy, Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('q', ''));
+        if (class_exists(\Normalizer::class)) {
+            $normalized = \Normalizer::normalize($query, \Normalizer::FORM_KC);
+            if (is_string($normalized)) {
+                $query = $normalized;
+            }
+        }
+        $query = mb_strtolower($query, 'UTF-8');
+        if (mb_strlen($query, 'UTF-8') > 500) {
+            return response()->json(['error' => 'Keep the search under 500 characters.'], 400);
+        }
+        preg_match_all('/[\p{L}]+|[\p{N}]+(?:\.[\p{N}]+)?/u', $query, $matches);
+        $keywords = array_values(array_unique($matches[0] ?: ($query === '' ? [] : [$query])));
+        if (count($keywords) > 32) {
+            return response()->json(['error' => 'Use up to 32 search keywords.'], 400);
+        }
+        $matchMode = (string) $request->query('match', 'all');
+        if (! in_array($matchMode, ['all', 'any'], true)) {
+            return response()->json(['error' => 'Invalid search match mode.'], 400);
+        }
+
+        $table = [];
+        try {
+            $table = json_decode((string) $request->query('table', '{}'), true, flags: JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            return response()->json(['error' => 'Invalid table filters'], 400);
+        }
+        if (! is_array($table)) {
+            return response()->json(['error' => 'Invalid table filters'], 400);
+        }
+        $filters = $table['filters'] ?? [];
+        $ranges = $table['ranges'] ?? [];
+        if (! is_array($filters) || ! is_array($ranges)) {
+            return response()->json(['error' => 'Invalid table filters'], 400);
+        }
+        foreach ($filters as $column => $value) {
+            if (! ctype_digit((string) $column) || (int) $column < 0 || (int) $column >= 6
+                || (int) $column === 3 || ! is_string($value) || mb_strlen($value) > 500) {
+                return response()->json(['error' => 'Invalid column filter'], 400);
+            }
+        }
+        foreach ($ranges as $column => $range) {
+            if ((string) $column !== '3' || ! is_array($range)) {
+                return response()->json(['error' => 'Invalid rate filter'], 400);
+            }
+            foreach (['min', 'max'] as $bound) {
+                if (($range[$bound] ?? '') !== '' && isset($range[$bound]) && ! is_numeric($range[$bound])) {
+                    return response()->json(['error' => 'Invalid rate range'], 400);
+                }
+            }
+        }
+        $sort = $table['sort'] ?? 1;
+        $direction = empty($table['direction']) ? 'asc' : $table['direction'];
+        if (! is_int($sort) || $sort < -1 || $sort >= 6 || ! in_array($direction, ['asc', 'desc'], true)) {
+            return response()->json(['error' => 'Invalid sort column'], 400);
+        }
+
+        $rows = $legacy->table('items as i')->join('specifications as s', 's.id', '=', 'i.spec_id')
+            ->leftJoin('item_content as ic', 'ic.item_id', '=', 'i.id')
+            ->leftJoin('categories as c', 'c.id', '=', 'i.category_id')
+            ->whereNotExists(fn ($builder) => $builder->selectRaw('1')->from('item_merges as merged')
+                ->whereColumn('merged.duplicate_id', 'i.id'))
+            ->where('i.status', '<>', 'Deleted')
+            ->when((string) $request->query('category', '') !== '', fn ($builder) => $builder->where('i.category_id', $request->query('category')))
+            ->when((string) $request->query('unit', '') !== '', fn ($builder) => $builder->where('i.unit', $request->query('unit')))
+            ->when((string) $request->query('status', '') !== '', fn ($builder) => $builder->where('i.status', $request->query('status')))
+            ->select('i.*', 's.description as source_description', 's.details as source_specification',
+                'ic.provenance as content_provenance', 'c.name as category')
+            ->selectRaw('COALESCE(ic.title, s.description) AS description')
+            ->selectRaw('COALESCE(ic.description, s.details) AS specification')->get();
+
+        $sourceLabels = $this->itemSourceLabels($legacy);
+        $recordNumbers = $legacy->table('record_numbers')->where('kind', 'item')->pluck('label', 'entity_id')->all();
+        $rows = $rows->map(function ($row) use ($sourceLabels, $recordNumbers, $keywords, $matchMode, $filters, $ranges): ?array {
+            $item = (array) $row;
+            $item['source_labels'] = $sourceLabels[$item['id']] ?? 'No source';
+            $item['number'] = (string) ($recordNumbers[$item['id']] ?? $item['id']);
+            $searchable = [
+                $item['description'] ?? '', $item['specification'] ?? '', $item['id'] ?? '',
+                $item['number'] ?? '', $item['category'] ?? '', $item['unit'] ?? '',
+            ];
+            foreach ($keywords as $keyword) {
+                $found = false;
+                foreach ($searchable as $text) {
+                    if (mb_strpos(mb_strtolower((string) $text, 'UTF-8'), $keyword) !== false) {
+                        $found = true;
+                        break;
+                    }
+                }
+                if ($matchMode === 'all' && ! $found) {
+                    return null;
+                }
+            }
+            if ($matchMode === 'any' && $keywords !== [] && ! $this->itemMatchesAny($searchable, $keywords)) {
+                return null;
+            }
+
+            $columns = [$item['description'] ?? '', $item['category'] ?? '', $item['unit'] ?? '', $item['rate'] ?? '', $item['status'] ?? '', $item['source_labels']];
+            foreach ($filters as $column => $value) {
+                if ($value !== '' && ! str_contains(mb_strtolower((string) ($columns[(int) $column] ?? ''), 'UTF-8'), mb_strtolower($value, 'UTF-8'))) {
+                    return null;
+                }
+            }
+            $rate = $item['rate'] ?? null;
+            $range = $ranges['3'] ?? [];
+            if (isset($range['min']) && $range['min'] !== '' && ($rate === null || (float) $rate < (float) $range['min'])) {
+                return null;
+            }
+            if (isset($range['max']) && $range['max'] !== '' && ($rate === null || (float) $rate > (float) $range['max'])) {
+                return null;
+            }
+            return $item;
+        })->filter()->values();
+
+        $sortFields = ['description', 'category', 'unit', 'rate', 'status', 'source_labels'];
+        $rows = $rows->sort(function (array $left, array $right) use ($sort, $sortFields, $direction): int {
+            if ($sort < 0) {
+                $comparison = strnatcasecmp((string) ($left['category'] ?? ''), (string) ($right['category'] ?? ''));
+            } else {
+                $field = $sortFields[$sort];
+                $a = $left[$field] ?? null;
+                $b = $right[$field] ?? null;
+                $comparison = ($a === null) <=> ($b === null);
+                if ($comparison === 0) {
+                    $comparison = $field === 'rate'
+                        ? ((float) $a <=> (float) $b)
+                        : strnatcasecmp((string) $a, (string) $b);
+                }
+                if ($direction === 'desc') {
+                    $comparison *= -1;
+                }
+            }
+            return $comparison ?: (strnatcasecmp((string) ($left['description'] ?? ''), (string) ($right['description'] ?? ''))
+                ?: strcmp((string) $left['id'], (string) $right['id']));
+        })->values();
+
+        $total = $rows->count();
+        $offset = max(0, (int) $request->query('offset', 0));
+        return response()->json(['rows' => $this->withRecordNumbers($legacy, 'item', $rows->slice($offset, 60)->values()),
+            'total' => $total, 'keywords' => $keywords]);
+    }
+
+    private function itemMatchesAny(array $fields, array $keywords): bool
+    {
+        foreach ($keywords as $keyword) {
+            foreach ($fields as $field) {
+                if (mb_strpos(mb_strtolower((string) $field, 'UTF-8'), $keyword) !== false) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private function itemSourceLabels($legacy): array
+    {
+        $sources = $legacy->table('sources')->get(['id', 'data'])->mapWithKeys(function ($source): array {
+            $data = json_decode((string) $source->data, true) ?: [];
+            return [$source->id => $this->sourceLabel((string) $source->id, $data)];
+        })->all();
+        $parents = $legacy->table('item_merges')->get(['canonical_id', 'duplicate_id']);
+        $children = [];
+        foreach ($parents as $merge) {
+            $children[(string) $merge->canonical_id][] = (string) $merge->duplicate_id;
+        }
+        $evidence = [];
+        foreach ($legacy->table('history')->get(['item_id', 'source_id']) as $history) {
+            $evidence[(string) $history->item_id][] = (string) $history->source_id;
+        }
+        foreach ($legacy->table('items')->whereNotNull('condition_source')->where('condition_source', '<>', '')
+            ->get(['id', 'condition_source']) as $item) {
+            $evidence[(string) $item->id][] = (string) $item->condition_source;
+        }
+        $labels = [];
+        foreach ($legacy->table('items')->pluck('id') as $root) {
+            $family = [(string) $root];
+            for ($index = 0; $index < count($family); $index++) {
+                foreach ($children[$family[$index]] ?? [] as $child) {
+                    if (! in_array($child, $family, true)) {
+                        $family[] = $child;
+                    }
+                }
+            }
+            $found = [];
+            foreach ($family as $member) {
+                foreach ($evidence[$member] ?? [] as $sourceId) {
+                    if (isset($sources[$sourceId])) {
+                        $found[$sources[$sourceId]] = true;
+                    }
+                }
+            }
+            $values = array_keys($found);
+            usort($values, static fn (string $a, string $b): int => strnatcasecmp($a, $b));
+            $labels[(string) $root] = $values === [] ? 'No source' : implode(', ', $values);
+        }
+        return $labels;
+    }
+
 
     private function quotationImage($legacy, string $id): Response|JsonResponse
     {

@@ -10,6 +10,9 @@ use App\Http\Controllers\HubController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\LegacyHealthController;
 use App\Http\Controllers\LegacyReadController;
+use App\Http\Controllers\LegacyWriteController;
+use App\Http\Controllers\LegacyWhatsAppStatusController;
+use App\Http\Controllers\LegacyBackupController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', WorkspaceController::class)->name('workspace');
@@ -29,8 +32,17 @@ Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
 Route::get('/health/live', [HealthController::class, 'live'])->name('health.live');
 Route::get('/health/ready', [HealthController::class, 'ready'])->name('health.ready');
 Route::get('/api/health', LegacyHealthController::class)->name('legacy.health');
+Route::middleware(['hub.auth', 'hub.capability:workspace:read'])->group(function (): void {
+    Route::get('/api/backup', LegacyBackupController::class)->name('legacy.backup');
+});
+Route::middleware(['hub.auth', 'hub.capability:workspace:read', 'hub.permission:hub.integrations,read_status'])->group(function (): void {
+    Route::get('/api/marketing/whatsapp/status', LegacyWhatsAppStatusController::class)->name('legacy.marketing.whatsapp.status');
+});
 Route::middleware(['hub.auth', 'hub.capability:workspace:read', 'hub.permission:mboq.quotations,read'])->group(function (): void {
     Route::get('/api', LegacyReadController::class)->name('legacy.read');
+});
+Route::middleware(['hub.auth', 'hub.capability:workspace:write'])->group(function (): void {
+    Route::post('/api', LegacyWriteController::class)->name('legacy.write');
 });
 Route::middleware(['hub.auth', 'hub.capability:workspace:read', 'hub.permission:mboq.quotations,read'])->group(function (): void {
     Route::get('/api/v1/elite/summary', [HubController::class, 'summary'])->name('elite.summary');

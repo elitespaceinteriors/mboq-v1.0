@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\TestCase;
 use Symfony\Component\Yaml\Yaml;
+use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Tests\Fixtures\NoopQueuedJob;
@@ -77,10 +79,11 @@ class MigrationFoundationTest extends TestCase
             }
         }
 
-        $expected = array_merge($this->existingApiInventory(), $this->legacyDeployedApiInventory());
+        $expected = array_values(array_unique(array_merge($this->existingApiInventory(), $this->legacyDeployedApiInventory())));
 
         sort($actual);
         sort($expected);
+        $this->assertCount(46, $actual, 'Swagger must retain all observed method/path operations.');
         $this->assertSame($expected, $actual);
     }
 
@@ -117,7 +120,7 @@ class MigrationFoundationTest extends TestCase
         $this->assertSame($expected, $registered, 'The Laravel routes do not yet preserve the full existing API operation inventory.');
     }
 
-    public function test_legacy_dispatcher_action_inventory_is_explicitly_pending_in_openapi(): void
+    public function test_legacy_dispatcher_inventory_and_partial_implementation_are_documented(): void
     {
         $spec = Yaml::parseFile(base_path('docs/openapi.yaml'));
         $cases = [
@@ -127,7 +130,22 @@ class MigrationFoundationTest extends TestCase
 
         $implementedViews = $spec['paths']['/api']['get']['x-laravel-implemented-views'];
         sort($implementedViews);
-        $this->assertSame(['draft', 'issues', 'meta', 'po', 'pos', 'questions', 'quotation-image', 'quotation-options', 'quote', 'quotes', 'resources', 'sources'], $implementedViews);
+        $this->assertSame(['detail', 'draft', 'duplicates', 'issues', 'items', 'meta', 'po', 'pos', 'questions', 'quotation-image', 'quotation-options', 'quote', 'quotes', 'resources', 'sources'], $implementedViews);
+        $this->assertSame('implemented', $spec['paths']['/api/marketing/whatsapp/status']['get']['x-laravel-implementation']);
+        $this->assertSame('#/components/schemas/LegacyWhatsAppStatus', $spec['paths']['/api/marketing/whatsapp/status']['get']['responses']['200']['content']['application/json']['schema']['$ref']);
+        $this->assertSame('implemented', $spec['paths']['/api/backup']['get']['x-laravel-implementation']);
+        $this->assertSame('#/components/schemas/LegacyBackup', $spec['paths']['/api/backup']['get']['responses']['200']['content']['application/json']['schema']['$ref']);
+        $implementedActions = $spec['paths']['/api']['post']['x-laravel-implemented-actions'];
+        sort($implementedActions);
+        $this->assertSame(['add-client', 'add-terms-template', 'apply-deduplication', 'approve', 'cleanup-content', 'content', 'delete-draft', 'import-rates', 'number-records', 'organise', 'question', 'quotation-number', 'quotation-tracking', 'rate', 'recipe', 'resolve', 'resource', 'save-item', 'seed', 'seed-complete', 'unit', 'upload-quotation-image'], $implementedActions);
+        $pendingActions = $spec['paths']['/api']['post']['x-laravel-pending-actions'];
+        sort($pendingActions);
+        $this->assertSame(['approve-quote', 'autosave-quote', 'save-quote'], $pendingActions);
+        $requestSchemas = collect($spec['paths']['/api']['post']['requestBody']['content']['application/json']['schema']['anyOf'])
+            ->pluck('$ref')->all();
+        foreach (['LegacyApproveQuoteRequest', 'LegacyAutosaveQuoteRequest', 'LegacySaveQuoteRequest'] as $schema) {
+            $this->assertContains('#/components/schemas/'.$schema, $requestSchemas, "Missing documented contract for pending action {$schema}");
+        }
 
         foreach ($cases as $path => $source) {
             $operation = $spec['paths'][$path]['post'];
@@ -164,11 +182,266 @@ class MigrationFoundationTest extends TestCase
         }
     }
 
+    public function test_legacy_seed_completion_refuses_to_mark_an_incomplete_dataset_as_initialized(): void
+    {
+        Schema::create('hub_sessions', function (Blueprint $table): void {
+            $table->char('session_id', 43)->primary();
+            $table->json('identity_json');
+            $table->dateTime('expires_at', 6);
+            $table->dateTime('created_at', 6);
+        });
+        $sessionId = str_repeat('b', 43);
+        DB::table('hub_sessions')->insert([
+            'session_id' => $sessionId,
+            'identity_json' => json_encode(['id' => 'admin', 'email' => 'admin@example.invalid', 'role' => 'admin', 'tenantId' => 'tenant'], JSON_THROW_ON_ERROR),
+            'expires_at' => now()->addHour(), 'created_at' => now(),
+        ]);
+
+        config(['database.connections.legacy' => [
+            'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true,
+        ]]);
+        DB::purge('legacy');
+        foreach (['items', 'sources', 'history', 'resources'] as $tableName) {
+            Schema::connection('legacy')->create($tableName, static function (Blueprint $table): void {
+                $table->string('id')->primary();
+            });
+            DB::connection('legacy')->table($tableName)->insert(['id' => 'fixture']);
+        }
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'seed-complete'])
+            ->assertStatus(500)
+            ->assertJsonPath('error', 'Database initialization is incomplete.');
+        $this->assertFalse(DB::connection('legacy')->getSchemaBuilder()->hasTable('imports'));
+    }
+
+    public function test_legacy_content_cleanup_preserves_audit_and_supports_non_destructive_preview(): void
+    {
+        Schema::create('hub_sessions', function (Blueprint $table): void {
+            $table->char('session_id', 43)->primary();
+            $table->json('identity_json');
+            $table->dateTime('expires_at', 6);
+            $table->dateTime('created_at', 6);
+        });
+        $sessionId = str_repeat('c', 43);
+        DB::table('hub_sessions')->insert([
+            'session_id' => $sessionId,
+            'identity_json' => json_encode(['id' => 'admin', 'email' => 'admin@example.invalid', 'role' => 'admin', 'tenantId' => 'tenant'], JSON_THROW_ON_ERROR),
+            'expires_at' => now()->addHour(), 'created_at' => now(),
+        ]);
+
+        config(['database.connections.legacy' => [
+            'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true,
+        ]]);
+        DB::purge('legacy');
+        $legacySchema = Schema::connection('legacy');
+        $legacySchema->create('items', static function (Blueprint $table): void {
+            $table->string('id')->primary();
+        });
+        DB::connection('legacy')->table('items')->insert(['id' => 'ITEM-1']);
+        $legacySchema->create('item_content', static function (Blueprint $table): void {
+            $table->string('item_id')->primary(); $table->string('title')->nullable(); $table->text('description')->nullable();
+            $table->string('version')->nullable(); $table->string('updated')->nullable();
+        });
+        DB::connection('legacy')->table('item_content')->insert([
+            'item_id' => 'ITEM-1', 'title' => 'incudling 12mm', 'description' => 'the the work', 'version' => 'Imported', 'updated' => '2026-01-01',
+        ]);
+        $legacySchema->create('content_cleanup_audit', static function (Blueprint $table): void {
+            $table->string('item_id')->primary(); $table->text('before_title'); $table->text('before_description');
+            $table->text('after_title'); $table->text('after_description'); $table->string('updated');
+        });
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'cleanup-content', 'offset' => 0, 'preview' => true])
+            ->assertOk()->assertJsonPath('changed', 1)->assertJsonPath('next_offset', null);
+        $this->assertSame('incudling 12mm', DB::connection('legacy')->table('item_content')->value('title'));
+        $this->assertDatabaseCount('content_cleanup_audit', 0, 'legacy');
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'cleanup-content', 'offset' => 0])
+            ->assertOk()->assertJsonPath('changed', 1)->assertJsonPath('skipped', []);
+        $this->assertSame('Including 12 mm', DB::connection('legacy')->table('item_content')->value('title'));
+        $this->assertSame('The work', DB::connection('legacy')->table('item_content')->value('description'));
+        $this->assertSame('incudling 12mm', DB::connection('legacy')->table('content_cleanup_audit')->value('before_title'));
+        $this->assertSame('Manual', DB::connection('legacy')->table('item_content')->value('version'));
+    }
+
+    public function test_legacy_organise_imports_verified_content_in_batches_without_overwriting_manual_edits(): void
+    {
+        Schema::create('hub_sessions', function (Blueprint $table): void {
+            $table->char('session_id', 43)->primary();
+            $table->json('identity_json');
+            $table->dateTime('expires_at', 6);
+            $table->dateTime('created_at', 6);
+        });
+        $sessionId = str_repeat('d', 43);
+        DB::table('hub_sessions')->insert([
+            'session_id' => $sessionId,
+            'identity_json' => json_encode(['id' => 'admin', 'email' => 'admin@example.invalid', 'role' => 'admin', 'tenantId' => 'tenant'], JSON_THROW_ON_ERROR),
+            'expires_at' => now()->addHour(), 'created_at' => now(),
+        ]);
+
+        $payload = json_decode(file_get_contents(resource_path('legacy/organized-content.json')), true, flags: JSON_THROW_ON_ERROR);
+        $manual = $payload[0];
+        $automatic = $payload[1];
+        $legacyDriver = (string) env('LEGACY_TEST_CONNECTION', 'sqlite');
+        if ($legacyDriver === 'sqlite') {
+            $legacyConnection = [
+                'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true,
+            ];
+        } else {
+            $this->assertContains($legacyDriver, ['mysql', 'mariadb']);
+            $legacyConnection = config('database.connections.'.$legacyDriver);
+            $legacyConnection['database'] = config('database.connections.mariadb.database');
+        }
+        config(['database.connections.legacy' => $legacyConnection]);
+        DB::purge('legacy');
+        $legacySchema = Schema::connection('legacy');
+        $legacySchema->create('items', static function (Blueprint $table): void {
+            $table->string('id')->primary();
+        });
+        DB::connection('legacy')->table('items')->insert([['id' => $manual['id']], ['id' => $automatic['id']]]);
+        $legacySchema->create('item_content', static function (Blueprint $table): void {
+            $table->string('item_id')->primary(); $table->string('title')->nullable(); $table->text('description')->nullable();
+            $table->text('provenance')->nullable(); $table->string('version')->nullable(); $table->string('updated')->nullable();
+        });
+        DB::connection('legacy')->table('item_content')->insert([
+            'item_id' => $manual['id'], 'title' => 'Manual title', 'description' => 'Manual description',
+            'provenance' => '{}', 'version' => 'Manual', 'updated' => '2026-01-01',
+        ]);
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'organise', 'offset' => 0])
+            ->assertOk()->assertJsonPath('next', 80)->assertJsonPath('total', 2099);
+        $rows = DB::connection('legacy')->table('item_content')->orderBy('item_id')->get()->keyBy('item_id');
+        $this->assertSame('Manual title', $rows[$manual['id']]->title);
+        $this->assertSame('Manual', $rows[$manual['id']]->version);
+        $this->assertSame($automatic['title'], $rows[$automatic['id']]->title);
+        $this->assertSame($automatic['description'], $rows[$automatic['id']]->description);
+        $this->assertSame('content-v4', $rows[$automatic['id']]->version);
+        $this->assertSame($automatic['source_id'], json_decode($rows[$automatic['id']]->provenance, true, flags: JSON_THROW_ON_ERROR)['source_id']);
+    }
+
+    public function test_legacy_seed_imports_all_stages_in_resumable_idempotent_batches(): void
+    {
+        Schema::create('hub_sessions', function (Blueprint $table): void {
+            $table->char('session_id', 43)->primary(); $table->json('identity_json');
+            $table->dateTime('expires_at', 6); $table->dateTime('created_at', 6);
+        });
+        $sessionId = str_repeat('e', 43);
+        DB::table('hub_sessions')->insert([
+            'session_id' => $sessionId,
+            'identity_json' => json_encode(['id' => 'admin', 'email' => 'admin@example.invalid', 'role' => 'admin', 'tenantId' => 'tenant'], JSON_THROW_ON_ERROR),
+            'expires_at' => now()->addHour(), 'created_at' => now(),
+        ]);
+
+        $legacyDriver = (string) env('LEGACY_TEST_CONNECTION', 'sqlite');
+        if ($legacyDriver === 'sqlite') {
+            $legacyConnection = [
+                'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true,
+            ];
+        } else {
+            $this->assertContains($legacyDriver, ['mysql', 'mariadb']);
+            $legacyConnection = config('database.connections.'.$legacyDriver);
+            $legacyConnection['database'] = config('database.connections.mariadb.database');
+        }
+        config(['database.connections.legacy' => $legacyConnection]);
+        DB::purge('legacy');
+        $legacySchema = Schema::connection('legacy');
+        $legacySchema->create('categories', static function (Blueprint $table): void { $table->string('id')->primary(); $table->string('name'); });
+        $legacySchema->create('sources', static function (Blueprint $table): void { $table->string('id')->primary(); $table->string('name'); $table->text('data'); });
+        $legacySchema->create('specifications', static function (Blueprint $table): void { $table->string('id')->primary(); $table->text('description'); $table->text('details'); });
+        $legacySchema->create('items', static function (Blueprint $table): void {
+            $table->string('id')->primary(); $table->string('category_id')->nullable(); $table->string('spec_id')->nullable();
+            $table->string('unit')->nullable(); $table->decimal('rate', 18, 4)->nullable(); $table->decimal('historical_max', 18, 4)->nullable();
+            $table->boolean('manual_lock')->default(false); $table->string('status'); $table->string('condition_source')->nullable();
+        });
+        $legacySchema->create('history', static function (Blueprint $table): void { $table->string('id', 255)->primary(); $table->string('item_id'); $table->string('source_id'); $table->decimal('rate', 18, 4)->nullable(); $table->text('data'); });
+        $legacySchema->create('resources', static function (Blueprint $table): void { $table->string('id')->primary(); $table->string('kind'); $table->text('description'); $table->string('unit'); $table->decimal('rate', 18, 4)->nullable(); $table->string('status'); $table->text('data'); });
+        $legacySchema->create('issues', static function (Blueprint $table): void { $table->increments('id'); $table->string('source_id')->nullable(); $table->string('kind'); $table->text('data'); $table->string('status'); });
+        $legacySchema->create('questions', static function (Blueprint $table): void { $table->string('id')->primary(); $table->string('item_id'); $table->text('question'); $table->text('answer')->nullable(); $table->string('status'); });
+        $legacySchema->create('imports', static function (Blueprint $table): void { $table->string('id')->primary(); $table->string('created'); $table->text('details'); });
+
+        $payload = json_decode(file_get_contents(resource_path('legacy/seed-data.json')), true, flags: JSON_THROW_ON_ERROR);
+        $stages = ['categories', 'sources', 'specs', 'items', 'history', 'resources', 'issues', 'questions'];
+        foreach ($stages as $stage) {
+            $total = in_array($stage, ['specs', 'items', 'questions'], true) ? count($payload['items']) : count($payload[$stage]);
+            $expectedNext = min(80, $total);
+            $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+                ->postJson('/api', ['action' => 'seed', 'stage' => $stage, 'offset' => 0])
+                ->assertOk()->assertJsonPath('next', $expectedNext)->assertJsonPath('total', $total);
+        }
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'seed', 'stage' => 'categories', 'offset' => 0])
+            ->assertOk()->assertJsonPath('next', 9);
+        $this->assertDatabaseCount('categories', 9, 'legacy');
+        $this->assertDatabaseCount('sources', 80, 'legacy');
+        $this->assertDatabaseCount('specifications', 80, 'legacy');
+        $this->assertDatabaseCount('items', 80, 'legacy');
+        $this->assertDatabaseCount('history', 80, 'legacy');
+        $this->assertDatabaseCount('resources', 80, 'legacy');
+        $this->assertDatabaseCount('issues', 80, 'legacy');
+        $this->assertDatabaseCount('questions', 80, 'legacy');
+        $firstItem = $payload['items'][0];
+        $this->assertSame($firstItem['source'] ?? $firstItem['condition_source'], DB::connection('legacy')->table('items')->where('id', $firstItem['id'])->value('condition_source'));
+        $this->assertSame('Q-'.$firstItem['id'], DB::connection('legacy')->table('questions')->where('item_id', $firstItem['id'])->value('id'));
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'seed-complete'])
+            ->assertStatus(500)->assertJsonPath('error', 'Database initialization is incomplete.');
+        $this->assertDatabaseMissing('imports', ['id' => 'initial-complete'], 'legacy');
+    }
+
+    public function test_legacy_seed_completion_records_shipped_statistics_idempotently_after_required_counts(): void
+    {
+        Schema::create('hub_sessions', function (Blueprint $table): void {
+            $table->char('session_id', 43)->primary(); $table->json('identity_json');
+            $table->dateTime('expires_at', 6); $table->dateTime('created_at', 6);
+        });
+        $sessionId = str_repeat('f', 43);
+        DB::table('hub_sessions')->insert([
+            'session_id' => $sessionId,
+            'identity_json' => json_encode(['id' => 'admin', 'email' => 'admin@example.invalid', 'role' => 'admin', 'tenantId' => 'tenant'], JSON_THROW_ON_ERROR),
+            'expires_at' => now()->addHour(), 'created_at' => now(),
+        ]);
+
+        config(['database.connections.legacy' => [
+            'driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true,
+        ]]);
+        DB::purge('legacy');
+        foreach (['items' => 2099, 'sources' => 119, 'history' => 2577, 'resources' => 352] as $tableName => $count) {
+            Schema::connection('legacy')->create($tableName, static function (Blueprint $table): void {
+                $table->string('id')->primary();
+            });
+            foreach (array_chunk(range(1, $count), 300) as $chunk) {
+                DB::connection('legacy')->table($tableName)->insert(array_map(
+                    fn (int $id): array => ['id' => $tableName.'-'.$id],
+                    $chunk,
+                ));
+            }
+        }
+        Schema::connection('legacy')->create('imports', static function (Blueprint $table): void {
+            $table->string('id')->primary(); $table->string('created'); $table->text('details');
+        });
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'seed-complete'])->assertOk()->assertJsonPath('ok', true);
+        $stats = json_decode(DB::connection('legacy')->table('imports')->where('id', 'initial-complete')->value('details'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(124, $stats['folder_files']);
+        $this->assertSame(2577, $stats['historical_rows']);
+        $this->assertSame(894, $stats['errors']);
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'seed-complete'])->assertOk();
+        $this->assertDatabaseCount('imports', 1, 'legacy');
+    }
+
     private function existingApiInventory(): array
     {
         return [
             'GET /auth/config', 'POST /auth/microsoft', 'POST /auth/logout', 'GET /auth/me',
-            'GET /health/live', 'GET /health/ready', 'GET /api/health', 'GET /api', 'GET /api/v1/mboq/catalog', 'GET /api/v1/mboq/items/{itemId}',
+            'GET /health/live', 'GET /health/ready', 'GET /api/health', 'GET /api/backup', 'GET /api/marketing/whatsapp/status', 'GET /api', 'POST /api', 'GET /api/v1/mboq/catalog', 'GET /api/v1/mboq/items/{itemId}',
             'POST /api/v1/mboq/rates/proposals', 'PATCH /api/v1/mboq/rates/proposals/{proposalId}',
             'POST /api/v1/mboq/rates/proposals/{proposalId}/approve', 'GET /api/v1/mboq/quotations', 'POST /api/v1/mboq/quotations',
             'GET /api/v1/mboq/quotations/{quotationId}', 'PATCH /api/v1/mboq/quotations/{quotationId}',
@@ -192,6 +465,182 @@ class MigrationFoundationTest extends TestCase
             'GET /api/marketing/webhook', 'POST /api/marketing/webhook',
             'GET /api/marketing/whatsapp/status', 'GET /api/source-import', 'POST /api/source-import',
         ];
+    }
+
+    public function test_legacy_backup_exports_complete_schema_and_rows_with_role_scoped_marketing_data(): void
+    {
+        $adminSession = $this->createAdminHubSession();
+        $memberSession = str_repeat('m', 43);
+        DB::table('hub_sessions')->insert([
+            'session_id' => $memberSession,
+            'identity_json' => json_encode(['id' => 'member', 'email' => 'member@example.invalid', 'role' => 'member', 'tenantId' => 'tenant'], JSON_THROW_ON_ERROR),
+            'expires_at' => now()->addHour(),
+            'created_at' => now(),
+        ]);
+        $legacyDriver = (string) env('LEGACY_TEST_CONNECTION', 'sqlite');
+        if ($legacyDriver === 'sqlite') {
+            $legacyConnection = ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true];
+        } else {
+            $this->assertContains($legacyDriver, ['mysql', 'mariadb']);
+            $legacyConnection = config('database.connections.'.$legacyDriver);
+            $legacyConnection['database'] = (string) env('LEGACY_TEST_DATABASE', config('database.connections.'.$legacyDriver.'.database'));
+        }
+        config(['database.connections.legacy' => $legacyConnection]);
+        DB::purge('legacy');
+        $legacySchema = Schema::connection('legacy');
+        $legacySchema->create('items', static function (Blueprint $table): void { $table->string('id')->primary(); $table->string('description'); });
+        $legacySchema->create('mkt_state', static function (Blueprint $table): void { $table->string('key')->primary(); $table->text('value'); });
+        $legacySchema->create('mkt_contacts', static function (Blueprint $table): void { $table->string('id')->primary(); $table->string('email'); });
+        DB::connection('legacy')->table('items')->insert(['id' => 'ITEM-1', 'description' => 'Preserved item']);
+        DB::connection('legacy')->table('mkt_state')->insert(['key' => 'owner', 'value' => 'admin']);
+        DB::connection('legacy')->table('mkt_contacts')->insert(['id' => 'CONTACT-1', 'email' => 'contact@example.invalid']);
+        DB::connection('legacy')->unprepared('CREATE VIEW backup_items_view AS SELECT id, description FROM items');
+        if ($legacyDriver === 'sqlite') {
+            DB::connection('legacy')->unprepared('CREATE TRIGGER backup_items_after_insert AFTER INSERT ON items BEGIN SELECT NEW.id; END');
+        } else {
+            DB::connection('legacy')->unprepared('CREATE TRIGGER backup_items_after_insert AFTER INSERT ON items FOR EACH ROW SET @backup_item_id = NEW.id');
+            DB::connection('legacy')->unprepared('CREATE PROCEDURE backup_test_routine() SELECT 1');
+        }
+
+        $this->getJson('/api/backup')->assertUnauthorized();
+        $adminBackup = $this->withCredentials()->withUnencryptedCookie('hub_session', $adminSession)
+            ->getJson('/api/backup')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Disposition', 'attachment; filename="Elite-MBOQ-Live-Backup.json"')
+            ->assertJsonPath('format', 'elite-mboq-backup')
+            ->assertJsonPath('version', 1)
+            ->assertJsonPath('tables.items.0.description', 'Preserved item')
+            ->assertJsonPath('tables.mkt_contacts.0.email', 'contact@example.invalid')
+            ->assertJsonPath('counts.mkt_contacts', 1);
+        $this->assertNotEmpty($adminBackup->json('schema'));
+        $schemaTypes = array_column($adminBackup->json('schema'), 'type');
+        $this->assertContains('table', $schemaTypes);
+        $this->assertContains('view', $schemaTypes);
+        $this->assertContains('trigger', $schemaTypes);
+        $tableDefinition = collect($adminBackup->json('schema'))->firstWhere('name', 'items')['sql'];
+        $this->assertStringContainsString('CREATE TABLE', $tableDefinition);
+        if ($legacyDriver !== 'sqlite') {
+            $this->assertContains('procedure', $schemaTypes);
+        }
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $memberSession)
+            ->getJson('/api/backup')->assertOk()
+            ->assertJsonPath('format', 'elite-mboq-backup')
+            ->assertJsonPath('tables.items.0.description', 'Preserved item')
+            ->assertJsonMissingPath('tables.mkt_state')
+            ->assertJsonMissingPath('tables.mkt_contacts')
+            ->assertJsonMissingPath('counts.mkt_contacts');
+    }
+
+    public function test_legacy_whatsapp_status_reports_not_configured_without_contacting_a_service(): void
+    {
+        $sessionId = $this->createAdminHubSession();
+        config(['hub.whatsapp_reporting_url' => null, 'hub.whatsapp_reporting_token' => null]);
+        Http::preventStrayRequests();
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api/marketing/whatsapp/status')
+            ->assertOk()
+            ->assertJsonPath('connected', false)
+            ->assertJsonPath('state', 'not_configured')
+            ->assertJsonPath('message', 'Whatomate is installed locally but its secure hosted reporting connection is not configured. The hosted Meta integration operates independently.');
+        Http::assertNothingSent();
+    }
+
+    public function test_legacy_whatsapp_status_validates_the_test_only_service_contract(): void
+    {
+        $sessionId = $this->createAdminHubSession();
+        config([
+            'hub.whatsapp_reporting_url' => 'https://status.example.test/integration/status',
+            'hub.whatsapp_reporting_token' => 'test-only-secret',
+        ]);
+        Http::fake(['https://status.example.test/integration/status' => Http::response([
+            'schema_version' => 1,
+            'mode' => 'meta-test-only',
+            'sending_enabled' => true,
+            'account_connected' => true,
+            'metrics' => array_fill_keys(['contacts', 'suppressed', 'submitted', 'delivered', 'read', 'replies', 'failed'], 0),
+        ])]);
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api/marketing/whatsapp/status')
+            ->assertOk()
+            ->assertJsonPath('connected', true)
+            ->assertJsonPath('state', 'connected')
+            ->assertJsonPath('mode', 'meta-test-only')
+            ->assertJsonPath('sendingEnabled', true)
+            ->assertJsonPath('accountConnected', true)
+            ->assertJsonPath('metrics.contacts', 0)
+            ->assertJsonPath('message', 'Meta test account connected. Production sending is unavailable.');
+
+        Http::assertSent(fn (HttpClientRequest $request): bool =>
+            $request->url() === 'https://status.example.test/integration/status'
+            && $request->hasHeader('Authorization', 'Bearer test-only-secret')
+        );
+    }
+
+    public function test_legacy_whatsapp_status_rejects_unsafe_urls_and_malformed_reports(): void
+    {
+        $sessionId = $this->createAdminHubSession();
+        config([
+            'hub.whatsapp_reporting_url' => 'http://status.example.test/integration/status',
+            'hub.whatsapp_reporting_token' => 'test-only-secret',
+        ]);
+        Http::preventStrayRequests();
+
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api/marketing/whatsapp/status')
+            ->assertOk()
+            ->assertJsonPath('connected', false)
+            ->assertJsonPath('state', 'unavailable')
+            ->assertJsonMissingPath('mode');
+
+        Http::fake(['https://status.example.test/integration/status' => Http::response(['redirect' => 'not-followed'], 302, [
+            'Location' => 'https://unexpected.example.test/collect',
+        ])]);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api/marketing/whatsapp/status')
+            ->assertOk()
+            ->assertJsonPath('connected', false)
+            ->assertJsonPath('state', 'unavailable')
+            ->assertJsonMissingPath('mode')
+            ->assertJsonMissingPath('redirect');
+        Http::assertNothingSent();
+
+        config(['hub.whatsapp_reporting_url' => 'https://status.example.test/integration/status']);
+        Http::fake(['https://status.example.test/integration/status' => Http::response([
+            'schema_version' => 1,
+            'mode' => 'production',
+            'sending_enabled' => true,
+            'account_connected' => true,
+            'metrics' => [],
+        ])]);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api/marketing/whatsapp/status')
+            ->assertOk()
+            ->assertJsonPath('connected', false)
+            ->assertJsonPath('state', 'unavailable')
+            ->assertJsonMissingPath('mode');
+    }
+
+    private function createAdminHubSession(): string
+    {
+        Schema::create('hub_sessions', function (Blueprint $table): void {
+            $table->char('session_id', 43)->primary();
+            $table->json('identity_json');
+            $table->dateTime('expires_at', 6);
+            $table->dateTime('created_at', 6);
+        });
+
+        $sessionId = str_repeat('9', 43);
+        DB::table('hub_sessions')->insert([
+            'session_id' => $sessionId,
+            'identity_json' => json_encode(['id' => 'admin', 'email' => 'admin@example.invalid', 'role' => 'admin', 'tenantId' => 'tenant'], JSON_THROW_ON_ERROR),
+            'expires_at' => now()->addHour(),
+            'created_at' => now(),
+        ]);
+
+        return $sessionId;
     }
 
     public function test_health_and_swagger_pages_are_available_without_database_writes(): void
@@ -283,6 +732,10 @@ class MigrationFoundationTest extends TestCase
         });
         $schema->create('record_numbers', static function (Blueprint $table): void {
             $table->string('kind'); $table->string('entity_id'); $table->string('label');
+            $table->string('scope')->nullable(); $table->integer('sequence')->nullable();
+        });
+        $schema->create('number_counters', static function (Blueprint $table): void {
+            $table->string('scope')->primary(); $table->integer('value');
         });
         \Illuminate\Support\Facades\DB::connection('legacy')->table('categories')->insert(['id' => 'CAT-1', 'name' => 'Civil']);
         \Illuminate\Support\Facades\DB::connection('legacy')->table('resources')->insert([
@@ -313,7 +766,11 @@ class MigrationFoundationTest extends TestCase
         ]);
         $schema->create('quotation_drafts', static function (Blueprint $table): void {
             $table->string('id')->primary(); $table->text('data'); $table->string('quote_id')->nullable();
-            $table->integer('version'); $table->string('updated'); $table->boolean('deleted')->default(false); $table->text('validation_issue')->nullable();
+            $table->integer('version'); $table->string('updated'); $table->boolean('deleted')->default(false); $table->text('validation_issue')->nullable(); $table->string('actor')->nullable();
+        });
+        $schema->create('quotation_autosave_versions', static function (Blueprint $table): void {
+            $table->string('draft_id'); $table->integer('version'); $table->string('updated');
+            $table->primary(['draft_id', 'version']);
         });
         \Illuminate\Support\Facades\DB::connection('legacy')->table('quotation_drafts')->insert([
             'id' => 'D-1', 'data' => '{"client":"Acme","lines":[{"id":"I-1","quantity":2,"unit":"EA","rate":5},{"id":"missing","quantity":1}]}', 'version' => 1, 'updated' => '2026-01-02', 'deleted' => 0,
@@ -322,11 +779,14 @@ class MigrationFoundationTest extends TestCase
             'id' => 'D-Q1', 'data' => '{"client":"Acme","lines":[]}', 'quote_id' => 'Q-1', 'version' => 1,
             'updated' => '2026-01-03', 'deleted' => 0, 'validation_issue' => 'Missing details',
         ]);
+        \Illuminate\Support\Facades\DB::connection('legacy')->table('quotation_drafts')->insert([
+            'id' => 'D-DEL', 'data' => '{"client":"Acme","lines":[]}', 'version' => 4, 'updated' => '2026-01-04', 'deleted' => 0,
+        ]);
         \Illuminate\Support\Facades\DB::connection('legacy')->table('record_numbers')->insert([
             'kind' => 'draft', 'entity_id' => 'D-Q1', 'label' => 'D-Q1-2026',
         ]);
         $schema->create('quotation_tracking', static function (Blueprint $table): void {
-            $table->string('quote_id')->primary(); $table->string('status'); $table->string('po_number')->nullable();
+            $table->string('quote_id')->primary(); $table->string('status'); $table->string('po_number')->default(''); $table->string('updated');
         });
         $schema->create('quotation_lines', static function (Blueprint $table): void {
             $table->string('id')->primary(); $table->string('quote_id'); $table->string('item_id'); $table->integer('ordinal');
@@ -341,19 +801,28 @@ class MigrationFoundationTest extends TestCase
         });
         $schema->create('items', static function (Blueprint $table): void {
             $table->string('id')->primary(); $table->string('category_id')->nullable(); $table->string('spec_id')->nullable();
+            $table->float('rate')->nullable(); $table->float('historical_max')->nullable(); $table->boolean('manual_lock')->default(false);
+            $table->string('status')->nullable(); $table->string('condition_source')->nullable(); $table->string('unit')->nullable();
         });
-        \Illuminate\Support\Facades\DB::connection('legacy')->table('items')->insert(['id' => 'I-1', 'category_id' => 'CAT-1', 'spec_id' => 'SP-1']);
+        \Illuminate\Support\Facades\DB::connection('legacy')->table('items')->insert([
+            'id' => 'I-1', 'category_id' => 'CAT-1', 'spec_id' => 'SP-1', 'rate' => 12, 'historical_max' => 10,
+            'manual_lock' => 0, 'status' => 'Active', 'condition_source' => 'S-1', 'unit' => 'SFT',
+        ]);
         $schema->create('specifications', static function (Blueprint $table): void {
             $table->string('id')->primary(); $table->string('description'); $table->text('details')->nullable();
         });
         \Illuminate\Support\Facades\DB::connection('legacy')->table('specifications')->insert(['id' => 'SP-1', 'description' => 'Specification']);
         $schema->create('item_content', static function (Blueprint $table): void {
             $table->string('item_id')->primary(); $table->string('title')->nullable(); $table->text('description')->nullable();
+            $table->text('provenance')->nullable(); $table->string('version')->nullable(); $table->string('updated')->nullable();
         });
         \Illuminate\Support\Facades\DB::connection('legacy')->table('item_content')->insert(['item_id' => 'I-1', 'title' => 'Custom item title']);
         $schema->create('item_merges', static function (Blueprint $table): void {
-            $table->string('duplicate_id')->primary();
+            $table->string('duplicate_id')->primary(); $table->string('canonical_id')->nullable();
         });
+        \Illuminate\Support\Facades\DB::connection('legacy')->table('item_merges')->insert([
+            'duplicate_id' => 'I-DUP', 'canonical_id' => 'I-1',
+        ]);
         $schema->create('imports', static function (Blueprint $table): void {
             $table->string('id')->primary();
         });
@@ -374,21 +843,122 @@ class MigrationFoundationTest extends TestCase
             $table->string('id')->primary(); $table->string('name'); $table->text('data');
         });
         \Illuminate\Support\Facades\DB::connection('legacy')->table('sources')->insert([
-            'id' => 'S-1', 'name' => 'Source One', 'data' => '{"id":"S-1","name":"Source One"}',
+            'id' => 'S-1', 'name' => 'Source One', 'data' => '{"id":"S-1","name":"Source One","reference":"Ref1","conditions":"Use approved finish"}',
         ]);
+        $schema->create('history', static function (Blueprint $table): void {
+            $table->string('id')->primary(); $table->string('item_id'); $table->string('source_id'); $table->float('rate')->nullable(); $table->text('data');
+        });
+        \Illuminate\Support\Facades\DB::connection('legacy')->table('history')->insert([
+            'id' => 'H-1', 'item_id' => 'I-1', 'source_id' => 'S-1', 'rate' => 15, 'data' => '{"sheet":"Sheet1","row":4}',
+        ]);
+        $schema->create('recipes', static function (Blueprint $table): void {
+            $table->string('item_id')->primary(); $table->text('data');
+        });
+        \Illuminate\Support\Facades\DB::connection('legacy')->table('recipes')->insert(['item_id' => 'I-1', 'data' => '{"formula":"test"}']);
+        $schema->create('rate_events', static function (Blueprint $table): void {
+            $table->increments('id'); $table->string('item_id'); $table->float('previous_rate')->nullable();
+            $table->float('new_rate')->nullable(); $table->string('action'); $table->string('actor');
+            $table->text('reason'); $table->string('created');
+        });
+        \Illuminate\Support\Facades\DB::connection('legacy')->table('rate_events')->insert([
+            'item_id' => 'I-1', 'action' => 'updated', 'actor' => 'Fixture', 'reason' => 'Initial event', 'created' => '2026-01-01',
+        ]);
+        $schema->create('merge_groups', static function (Blueprint $table): void {
+            $table->string('id')->primary(); $table->string('canonical_id'); $table->text('data')->nullable(); $table->string('created')->nullable();
+        });
+        \Illuminate\Support\Facades\DB::connection('legacy')->table('merge_groups')->insert([
+            'id' => 'DG-0001', 'canonical_id' => 'I-1',
+            'data' => '{"similarity":100,"canonical_before":{"description":"Original"},"selected_rate":12,"historical_max":10}',
+            'created' => '2026-01-01',
+        ]);
+        $schema->create('merge_members', static function (Blueprint $table): void {
+            $table->string('group_id'); $table->string('item_id'); $table->text('snapshot');
+        });
         $schema->create('terms_templates', static function (Blueprint $table): void {
-            $table->string('id')->primary(); $table->string('title'); $table->text('body');
+            $table->string('id')->primary(); $table->string('title'); $table->string('title_key')->unique(); $table->text('body'); $table->string('created')->nullable();
         });
         \Illuminate\Support\Facades\DB::connection('legacy')->table('terms_templates')->insert([
-            'id' => 'T-1', 'title' => 'Standard', 'body' => 'Terms',
+            'id' => 'T-1', 'title' => 'Standard', 'title_key' => 'standard', 'body' => 'Terms', 'created' => '2025-01-01',
         ]);
         $schema->create('quotation_images', static function (Blueprint $table): void {
-            $table->string('id')->primary(); $table->text('data');
+            $table->string('id')->primary(); $table->text('data'); $table->string('name')->nullable(); $table->string('created')->nullable();
         });
         \Illuminate\Support\Facades\DB::connection('legacy')->table('quotation_images')->insert(['id' => 'IMG-1', 'data' => base64_encode('image-bytes')]);
 
         $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
             ->getJson('/api?action=pos')->assertOk()->assertJsonPath('rows.0.po_number', 'PO-2026-1');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api?action=duplicates')->assertOk()
+            ->assertJsonPath('analysis.run_id', 'DEDUP-2026-10-13-V1')
+            ->assertJsonPath('groups.0.id', 'DG-0001')
+            ->assertJsonPath('groups.0.canonical_id', 'I-1')
+            ->assertJsonPath('aliases.0.duplicate_id', 'I-DUP')
+            ->assertJsonCount(6005, 'review');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'apply-deduplication', 'run_id' => 'stale', 'offset' => 0])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'apply-deduplication', 'run_id' => 'DEDUP-2026-10-13-V1', 'offset' => 0])
+            ->assertOk()->assertJsonPath('results.0.status', 'Skipped: missing source')
+            ->assertJsonPath('next_offset', 12);
+        $this->assertDatabaseCount('merge_groups', 1, 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'delete-draft', 'id' => 'D-DEL', 'expectedVersion' => 3])->assertConflict();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'delete-draft', 'id' => 'D-Q1', 'expectedVersion' => 1])->assertConflict();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'delete-draft', 'id' => 'D-DEL', 'expectedVersion' => 4])->assertOk();
+        $this->assertDatabaseHas('quotation_drafts', ['id' => 'D-DEL', 'version' => 5, 'deleted' => 1], 'legacy');
+        $this->assertDatabaseHas('quotation_autosave_versions', ['draft_id' => 'D-DEL', 'version' => 5], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'delete-draft', 'id' => 'D-DEL', 'expectedVersion' => 4])->assertOk();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api')->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonPath('keywords', [])->assertJsonPath('rows.0.description', 'Custom item title')
+            ->assertJsonPath('rows.0.source_labels', 'Source 1');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api?action=items&q=custom%20title&match=all')->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('keywords', ['custom', 'title']);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api?action=items&q=custom%20missing&match=any')->assertOk()->assertJsonPath('total', 1);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api?action=items&table='.urlencode('{"filters":{"1":"Electrical"}}'))->assertOk()->assertJsonPath('total', 0);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api?action=items&table='.urlencode('{"ranges":{"3":{"min":"13"}}}'))->assertOk()->assertJsonPath('total', 0);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api?action=items&match=invalid')->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'number-records', 'report' => true])->assertOk()
+            ->assertJsonPath('missing.0.kind', 'items')->assertJsonPath('missing.0.count', 1);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'number-records', 'stage' => 'invalid', 'offset' => 0])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'number-records', 'stage' => 'specifications', 'offset' => 0])->assertOk()
+            ->assertJsonPath('processed', 1)->assertJsonPath('next_offset', null);
+        $this->assertDatabaseHas('record_numbers', ['kind' => 'spec', 'entity_id' => 'SP-1', 'label' => 'SP1'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'number-records', 'stage' => 'items', 'offset' => 0])->assertOk();
+        $this->assertDatabaseHas('record_numbers', ['kind' => 'item', 'entity_id' => 'I-1', 'label' => 'CW-1'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'quotation-number', 'id' => 'Q-1', 'number' => 'QT-26-28-45', 'expectedNumber' => 'QT-2026-1'])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'quotation-number', 'id' => 'Q-1', 'number' => 'QT-26-27-45', 'expectedNumber' => 'stale'])->assertConflict();
+        $this->assertDatabaseHas('record_numbers', ['kind' => 'quote', 'entity_id' => 'Q-1', 'label' => 'QT-2026-1-R0'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'quotation-number', 'id' => 'Q-1', 'number' => ' qt-26-27-45-r0 ', 'expectedNumber' => 'QT-2026-1-R0'])
+            ->assertOk()->assertJsonPath('number', 'QT-26-27-45-R0');
+        $this->assertDatabaseHas('record_numbers', ['kind' => 'quote', 'entity_id' => 'Q-1', 'scope' => 'QT-26-27-', 'sequence' => 45, 'label' => 'QT-26-27-45-R0'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'import-rates', 'rows' => [
+                ['id' => 'I-DUP', 'source_id' => 'missing-source', 'sheet' => 'Imported', 'row' => 8, 'rate' => 16],
+            ]])->assertBadRequest();
+        $this->assertDatabaseCount('history', 1, 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'import-rates', 'rows' => [
+                ['id' => 'I-DUP', 'source_id' => 'S-1', 'sheet' => 'Imported', 'row' => 8, 'date' => '2026-04-01', 'rate' => 16],
+            ]])->assertOk()->assertJsonPath('results.0.id', 'I-1')->assertJsonPath('results.0.status', 'Historical maximum updated');
+        $this->assertDatabaseHas('items', ['id' => 'I-1', 'historical_max' => 16, 'rate' => 16, 'status' => 'Review'], 'legacy');
+        $this->assertDatabaseHas('history', ['item_id' => 'I-1', 'source_id' => 'S-1', 'rate' => 16], 'legacy');
+        $this->assertDatabaseHas('rate_events', ['item_id' => 'I-1', 'action' => 'Historical import', 'reason' => 'S-1 / Imported / row 8'], 'legacy');
         $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
             ->getJson('/api?action=po&id=PO-1')->assertOk()
             ->assertJsonPath('isPO', true)->assertJsonPath('quote.tracking_status', 'PO Received');
@@ -404,11 +974,11 @@ class MigrationFoundationTest extends TestCase
         $this->assertSame(2, \Illuminate\Support\Facades\DB::connection('legacy')->table('clients')->count());
         $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
             ->getJson('/api?action=quotes')->assertOk()
-            ->assertJsonPath('drafts.0.number', 'D-2026-1')->assertJsonPath('rows.1.number', 'QT-2026-1')
+            ->assertJsonPath('drafts.0.number', 'D-2026-1')->assertJsonPath('rows.1.number', 'QT-26-27-45-R0')
             ->assertJsonPath('rows.1.unapproved_count', 1);
         $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
             ->getJson('/api?action=quote&id=Q-1')->assertOk()
-            ->assertJsonPath('quote.number', 'QT-2026-1')->assertJsonPath('receivedPO.id', 'PO-1')
+            ->assertJsonPath('quote.number', 'QT-26-27-45-R0')->assertJsonPath('receivedPO.id', 'PO-1')
             ->assertJsonPath('incomplete', true)->assertJsonPath('recovery.problems.0.message', 'Missing details')
             ->assertJsonPath('lines.0.approval_status', 'Not recorded')->assertJsonPath('lines.0.extra.column.text', 'A');
         $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
@@ -416,7 +986,18 @@ class MigrationFoundationTest extends TestCase
         $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
             ->getJson('/api?action=questions')->assertOk()->assertJsonPath('rows.0.description', 'Custom item title');
         $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
-            ->getJson('/api?action=sources')->assertOk()->assertJsonPath('rows.0.name', 'Source One')->assertExactJson(['rows' => [['id' => 'S-1', 'name' => 'Source One']], 'worksheets' => []]);
+            ->getJson('/api?action=sources')->assertOk()->assertJsonPath('rows.0.name', 'Source One')
+            ->assertJsonPath('worksheets', []);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->getJson('/api?action=detail&id=I-1')->assertOk()
+            ->assertJsonPath('item.description', 'Custom item title')
+            ->assertJsonPath('quotation_sources.0.label', 'Source 1')
+            ->assertJsonPath('quotation_sources.0.locations.0', 'Sheet1 · row 4')
+            ->assertJsonPath('history.0.rate', 16)
+            ->assertJsonPath('history.0.percent', 0)
+            ->assertJsonPath('conditions', 'Use approved finish')
+            ->assertJsonPath('recipe.formula', 'test')
+            ->assertJsonPath('events.0.action', 'Historical import');
         $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
             ->getJson('/api?action=meta')->assertOk()->assertJsonPath('count', 1)
             ->assertJsonPath('content_count', 1)->assertJsonPath('initialized', false)
@@ -429,6 +1010,129 @@ class MigrationFoundationTest extends TestCase
         $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
             ->get('/api?action=quotation-image&id=IMG-1')->assertOk()
             ->assertHeader('Content-Type', 'image/jpeg')->assertSee('image-bytes', false);
+
+        $newClient = $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'add-client', 'name' => '  New   Client  '])->assertOk()
+            ->assertJsonPath('ok', true)->assertJsonPath('client.name', 'New Client');
+        $clientId = $newClient->json('client.id');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'add-client', 'name' => 'New Client'])->assertOk()
+            ->assertJsonPath('client.id', $clientId);
+        $this->assertSame(3, \Illuminate\Support\Facades\DB::connection('legacy')->table('clients')->count());
+        $template = $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'add-terms-template', 'title' => '  Project   Terms ', 'body' => '  Full terms  '])->assertOk()
+            ->assertJsonPath('ok', true)->assertJsonPath('template.title', 'Project Terms')->assertJsonPath('template.body', 'Full terms');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'add-terms-template', 'title' => 'Project Terms', 'body' => 'Other terms'])->assertConflict();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'add-client', 'name' => ''])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'question', 'id' => 'QST-1', 'answer' => '  Confirmed finish  '])->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('questions', ['id' => 'QST-1', 'answer' => '  Confirmed finish  ', 'status' => 'Resolved'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'question', 'id' => 'QST-1', 'answer' => '  '])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'resolve', 'id' => 1, 'resolution' => '  Reviewed and fixed  '])->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('issues', ['id' => 1, 'resolution' => '  Reviewed and fixed  ', 'status' => 'Resolved'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'resolve', 'id' => 1, 'resolution' => ''])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'unit', 'id' => 'I-DUP', 'unit' => 'SQM'])->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('items', ['id' => 'I-1', 'unit' => 'SQM', 'manual_lock' => 1, 'status' => 'Review'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'unit', 'id' => 'I-1', 'unit' => 'EA'])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'rate', 'id' => 'I-DUP', 'rate' => 18.5, 'reason' => '  Verified supplier quote  '])->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('items', ['id' => 'I-1', 'rate' => 18.5, 'manual_lock' => 1, 'status' => 'Review'], 'legacy');
+        $this->assertDatabaseHas('rate_events', ['item_id' => 'I-1', 'previous_rate' => 16, 'new_rate' => 18.5, 'action' => 'Manual rate update', 'reason' => '  Verified supplier quote  '], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'rate', 'id' => 'I-1', 'rate' => -1, 'reason' => 'Invalid'])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'approve', 'id' => 'I-DUP', 'reason' => '  Scope confirmed  '])->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('items', ['id' => 'I-1', 'status' => 'Approved'], 'legacy');
+        $this->assertDatabaseHas('rate_events', ['item_id' => 'I-1', 'action' => 'Rate approved', 'reason' => '  Scope confirmed  '], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'approve', 'id' => 'I-1', 'reason' => ''])->assertBadRequest();
+        $resource = $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'resource', 'kind' => 'Material', 'description' => 'Brick work', 'unit' => 'CUM',
+                'rate' => 8.5, 'category_id' => 'CAT-1', 'basis' => 'Supplier quote', 'date' => '2026-12-02'])
+            ->assertOk()->assertJsonPath('ok', true)->assertJsonPath('number', 'MAT-CW-1');
+        $resourceId = $resource->json('id');
+        $this->assertDatabaseHas('resources', ['id' => $resourceId, 'kind' => 'Material', 'rate' => 8.5, 'status' => 'Review'], 'legacy');
+        $resourceData = json_decode(\Illuminate\Support\Facades\DB::connection('legacy')->table('resources')->where('id', $resourceId)->value('data'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('CAT-1', $resourceData['category_id']);
+        $this->assertSame('Supplier quote', $resourceData['basis']);
+        $this->assertSame('admin@example.invalid', $resourceData['actor']);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'resource', 'id' => $resourceId, 'kind' => 'Material', 'description' => 'Brick work updated',
+                'unit' => 'CUM', 'rate' => 9, 'category_id' => 'CAT-1', 'status' => 'Approved'])
+            ->assertOk()->assertJsonPath('number', 'MAT-CW-1');
+        $this->assertDatabaseHas('resources', ['id' => $resourceId, 'description' => 'Brick work updated', 'rate' => 9, 'status' => 'Approved'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'resource', 'kind' => 'Material', 'description' => 'Brick', 'unit' => 'CUM', 'rate' => -1])->assertBadRequest();
+        $recipe = ['lines' => [
+            ['kind' => 'Material', 'resource_id' => $resourceId, 'quantity' => 2, 'factor' => 1.5, 'wastage' => 10],
+            ['kind' => 'Labour', 'client_supplied' => true],
+            ['kind' => 'Hardware', 'client_supplied' => true],
+        ], 'transport' => 2, 'overheads' => 10, 'margin' => 20];
+        $recipeResponse = $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'recipe', 'id' => 'I-DUP', 'recipe' => $recipe])->assertOk();
+        $estimate = $recipeResponse->json('estimate');
+        $this->assertEqualsWithDelta(29.7, $estimate['Material'], 0.000001);
+        $this->assertEqualsWithDelta(31.7, $estimate['direct'], 0.000001);
+        $this->assertEqualsWithDelta(34.87, $estimate['cost'], 0.000001);
+        $this->assertEqualsWithDelta(43.5875, $estimate['selling'], 0.000001);
+        $storedRecipe = json_decode(\Illuminate\Support\Facades\DB::connection('legacy')->table('recipes')->where('item_id', 'I-1')->value('data'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertEqualsWithDelta(29.7, $storedRecipe['estimate']['Material'], 0.000001);
+        $recipe['margin'] = 100;
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'recipe', 'id' => 'I-1', 'recipe' => $recipe])->assertBadRequest();
+        $jpeg = "\xFF\xD8\xFF\xC0\x00\x11\x08\x00\x01\x00\x01\x03\x01\x11\x00\x02\x11\x00\x03\x11\x00\xFF\xD9";
+        $uploadedImage = $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'upload-quotation-image', 'name' => str_repeat('x', 210), 'data' => base64_encode($jpeg)])
+            ->assertOk();
+        $imageId = $uploadedImage->json('id');
+        $this->assertDatabaseHas('quotation_images', ['id' => $imageId, 'data' => base64_encode($jpeg), 'name' => str_repeat('x', 200)], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->get('/api?action=quotation-image&id='.$imageId)->assertOk();
+        $this->assertSame($jpeg, $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->get('/api?action=quotation-image&id='.$imageId)->getContent());
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'upload-quotation-image', 'name' => 'bad.jpg', 'data' => base64_encode('not jpeg')])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'quotation-tracking', 'id' => 'Q-1', 'status' => 'PO Received', 'po_number' => 'PO-1'])->assertConflict()
+            ->assertJsonPath('recovery.problems.0.message', 'Missing details');
+        $this->assertDatabaseMissing('quotation_tracking', ['quote_id' => 'Q-1'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'quotation-tracking', 'id' => 'Q-1', 'status' => 'Invalid'])->assertBadRequest();
+        \Illuminate\Support\Facades\DB::connection('legacy')->table('quotations')->insert([
+            'id' => 'Q-3', 'client' => 'PO Client', 'project' => 'PO Project', 'revision' => 0, 'status' => 'Approved',
+            'tax' => 0, 'terms' => '', 'created' => '2026-03-01', 'location' => '', 'reference' => '', 'custom_data' => '{}',
+        ]);
+        \Illuminate\Support\Facades\DB::connection('legacy')->table('record_numbers')->insert([
+            'kind' => 'quote', 'entity_id' => 'Q-3', 'label' => 'QT-2026-3', 'scope' => 'QT-26-27-', 'sequence' => 3,
+        ]);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'quotation-tracking', 'id' => 'Q-3', 'status' => 'PO Received', 'po_number' => ' po-2026-3 '])
+            ->assertOk()->assertJsonPath('status', 'PO Received')->assertJsonPath('po_number', 'PO-2026-3');
+        $this->assertDatabaseHas('quotation_tracking', ['quote_id' => 'Q-3', 'status' => 'PO Received', 'po_number' => 'PO-2026-3'], 'legacy');
+        $purchaseOrder = \Illuminate\Support\Facades\DB::connection('legacy')->table('purchase_orders')->where('quote_id', 'Q-3')->first();
+        $this->assertNotNull($purchaseOrder);
+        $this->assertSame('QT-2026-3', $purchaseOrder->quote_number);
+        $this->assertSame('QT-2026-3', json_decode($purchaseOrder->snapshot, true, flags: JSON_THROW_ON_ERROR)['quote']['number']);
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'content', 'id' => 'I-DUP', 'title' => '  Manual title  ', 'description' => '  Manual description  '])->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('item_content', ['item_id' => 'I-1', 'title' => 'Manual title', 'description' => 'Manual description', 'version' => 'Manual'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'content', 'id' => 'I-1', 'title' => "two\nlines", 'description' => 'Description'])->assertBadRequest();
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'save-item', 'id' => 'I-DUP', 'title' => '  Approved item  ', 'description' => '  Approved specification  ',
+                'rate' => 11.25, 'unit' => 'KG'])->assertOk()->assertJsonPath('ok', true);
+        $this->assertDatabaseHas('items', ['id' => 'I-1', 'rate' => 11.25, 'unit' => 'KG', 'manual_lock' => 1, 'status' => 'Approved'], 'legacy');
+        $this->assertDatabaseHas('item_content', ['item_id' => 'I-1', 'title' => 'Approved item', 'description' => 'Approved specification', 'version' => 'Manual'], 'legacy');
+        $this->assertDatabaseHas('rate_events', ['item_id' => 'I-1', 'action' => 'Item saved', 'reason' => 'Saved from item editor; rate and unit approved'], 'legacy');
+        $this->withCredentials()->withUnencryptedCookie('hub_session', $sessionId)
+            ->postJson('/api', ['action' => 'save-item', 'id' => 'I-1', 'title' => 'Item', 'description' => 'Description', 'rate' => 2, 'unit' => 'EA'])->assertBadRequest();
     }
 
     public function test_readiness_reports_not_configured_without_attempting_a_database_connection(): void
