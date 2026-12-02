@@ -28,6 +28,7 @@ final class LegacyWriteController
             'resource' => ['mboq.historical_rates', 'edit'],
             'recipe' => ['mboq.historical_rates', 'edit'],
             'approve' => ['mboq.historical_rates', 'approve'],
+            'approve-quote' => ['mboq.quotations', 'approve'],
             'content' => ['mboq.quotations', 'update'],
             'cleanup-content' => ['mboq.quotations', 'update'],
             'organise' => ['mboq.quotations', 'update'],
@@ -46,10 +47,17 @@ final class LegacyWriteController
             default => ['mboq.quotations', 'create'],
         };
         $context = $request->attributes->get('policy_context');
-        if (! is_array($context)
-            || ! app(AccessControlService::class)->evaluate($context, $permission[0], $permission[1], [
+        $requiredPermissions = $action === 'approve-quote'
+            ? [$permission, ['mboq.historical_rates', 'approve']]
+            : [$permission];
+        $access = app(AccessControlService::class);
+        $authorized = is_array($context);
+        foreach ($requiredPermissions as [$resource, $verb]) {
+            $authorized = $authorized && $access->evaluate($context, $resource, $verb, [
                 'organizationId' => $context['selectedOrganizationId'] ?? null,
-            ])['allowed']) {
+            ])['allowed'];
+        }
+        if (! $authorized) {
             return response()->json(['error' => 'forbidden'], 403)->header('Cache-Control', 'no-store');
         }
 
@@ -62,6 +70,7 @@ final class LegacyWriteController
                 'unit' => $this->updateUnit($legacy, $request),
                 'rate' => $this->updateRate($legacy, $request),
                 'approve' => $this->approveRate($legacy, $request),
+                'approve-quote' => $this->approveQuote($request),
                 'resource' => $this->saveResource($legacy, $request),
                 'content' => $this->updateItemContent($legacy, $request),
                 'cleanup-content' => $this->cleanupContent($request),
@@ -83,6 +92,23 @@ final class LegacyWriteController
             report($exception);
             return response()->json(['error' => 'Legacy API data is unavailable.'], 500)
                 ->header('Cache-Control', 'no-store');
+        }
+    }
+
+    private function approveQuote(Request $request): JsonResponse
+    {
+        $id = $request->input('id');
+        if (! is_string($id) || $id === '') {
+            return response()->json(['error' => 'Quotation not found'], 400);
+        }
+
+        try {
+            return response()->json(app(\App\Services\LegacyQuotationApprovalService::class)->approve(
+                $id,
+                (string) ($request->attributes->get('policy_context')['displayName'] ?? 'Workspace user'),
+            ));
+        } catch (\InvalidArgumentException $exception) {
+            return response()->json(['error' => $exception->getMessage()], 400);
         }
     }
 

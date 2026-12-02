@@ -137,10 +137,10 @@ class MigrationFoundationTest extends TestCase
         $this->assertSame('#/components/schemas/LegacyBackup', $spec['paths']['/api/backup']['get']['responses']['200']['content']['application/json']['schema']['$ref']);
         $implementedActions = $spec['paths']['/api']['post']['x-laravel-implemented-actions'];
         sort($implementedActions);
-        $this->assertSame(['add-client', 'add-terms-template', 'apply-deduplication', 'approve', 'cleanup-content', 'content', 'delete-draft', 'import-rates', 'number-records', 'organise', 'question', 'quotation-number', 'quotation-tracking', 'rate', 'recipe', 'resolve', 'resource', 'save-item', 'seed', 'seed-complete', 'unit', 'upload-quotation-image'], $implementedActions);
+        $this->assertSame(['add-client', 'add-terms-template', 'apply-deduplication', 'approve', 'approve-quote', 'cleanup-content', 'content', 'delete-draft', 'import-rates', 'number-records', 'organise', 'question', 'quotation-number', 'quotation-tracking', 'rate', 'recipe', 'resolve', 'resource', 'save-item', 'seed', 'seed-complete', 'unit', 'upload-quotation-image'], $implementedActions);
         $pendingActions = $spec['paths']['/api']['post']['x-laravel-pending-actions'];
         sort($pendingActions);
-        $this->assertSame(['approve-quote', 'autosave-quote', 'save-quote'], $pendingActions);
+        $this->assertSame(['autosave-quote', 'save-quote'], $pendingActions);
         $requestSchemas = collect($spec['paths']['/api']['post']['requestBody']['content']['application/json']['schema']['anyOf'])
             ->pluck('$ref')->all();
         foreach (['LegacyApproveQuoteRequest', 'LegacyAutosaveQuoteRequest', 'LegacySaveQuoteRequest'] as $schema) {
