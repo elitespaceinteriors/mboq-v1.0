@@ -245,6 +245,31 @@ class MigrationFoundationTest extends TestCase
         }
     }
 
+    public function test_marketing_workspace_page_requires_session_and_renders_built_assets(): void
+    {
+        $this->get('/marketing')->assertUnauthorized();
+
+        $sessionId = $this->createAdminHubSession();
+        $this->withUnencryptedCookie('hub_session', $sessionId)
+            ->get('/marketing')
+            ->assertOk()
+            ->assertSee('Marketing workspace')
+            ->assertSee('marketing-workspace-');
+    }
+
+    public function test_elite_workspace_keeps_legacy_saved_rate_approval_reachable(): void
+    {
+        $sessionId = $this->createAdminHubSession();
+
+        $this->withUnencryptedCookie('hub_session', $sessionId)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('Saved quotes')
+            ->assertSee('Approve saved rates &amp; update Master BOQ', false)
+            ->assertSee("action: 'approve-quote'", false)
+            ->assertSee('/api?action=quote&id=', false);
+    }
+
     public function test_runtime_defaults_are_mysql_family_and_do_not_require_redis(): void
     {
         $example = file_get_contents(base_path('.env.example'));
@@ -345,6 +370,22 @@ class MigrationFoundationTest extends TestCase
         sort($registered);
         sort($expected);
         $this->assertSame($expected, $registered, 'The Laravel routes do not yet preserve the full existing API operation inventory.');
+    }
+
+    public function test_public_legacy_health_and_webhook_routes_override_the_global_session_requirement(): void
+    {
+        $spec = Yaml::parseFile(base_path('docs/openapi.yaml'));
+
+        foreach ([
+            ['/api/health', 'get'],
+            ['/api/marketing/webhook', 'get'],
+            ['/api/marketing/webhook', 'post'],
+        ] as [$path, $method]) {
+            $this->assertSame([], $spec['paths'][$path][$method]['security'] ?? null, "{$method} {$path} must be documented as public.");
+        }
+
+        $parameters = $spec['paths']['/api/marketing/webhook']['post']['parameters'] ?? [];
+        $this->assertContains('X-Hub-Signature-256', array_column($parameters, 'name'));
     }
 
     public function test_source_import_routes_require_admin_for_writes_and_fail_closed_without_legacy_schema(): void

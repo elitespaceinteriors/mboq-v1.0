@@ -16,12 +16,16 @@ use App\Http\Controllers\LegacySourceImportController;
 use App\Http\Controllers\LegacyWhatsAppStatusController;
 use App\Http\Controllers\LegacyWriteController;
 use App\Http\Controllers\MarketingJobsController;
+use App\Http\Controllers\MarketingWorkspaceController;
 use App\Http\Controllers\MboqReadController;
 use App\Http\Controllers\MboqWorkflowController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', WorkspaceController::class)->name('workspace');
+Route::get('/marketing', MarketingWorkspaceController::class)
+    ->middleware(['hub.auth', 'hub.capability:workspace:read'])
+    ->name('marketing.workspace');
 Route::get('/docs/api', fn () => view('api-docs'))->name('docs.api');
 Route::get('/docs/openapi.yaml', function () {
     return response()->file(base_path('docs/openapi.yaml'), [

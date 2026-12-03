@@ -609,6 +609,7 @@ paths:
       tags: [Legacy deployed API]
       summary: Read legacy database health and business counts
       description: Counts the legacy item, quotation, history, and related tables through the separately configured legacy database connection.
+      security: []
       responses:
         '200': { description: 'Legacy table and active-item counts' }
         '500': { description: 'Legacy database is unavailable' }
@@ -774,6 +775,7 @@ paths:
       tags: [Legacy deployed API]
       summary: Verify Meta webhook subscription
       x-laravel-implementation: implemented
+      security: []
       parameters:
         - name: hub.mode
           in: query
@@ -791,6 +793,7 @@ paths:
       tags: [Legacy deployed API]
       summary: Receive signed Meta webhook event
       x-laravel-implementation: implemented
+      security: []
       parameters:
         - name: X-Hub-Signature-256
           in: header
