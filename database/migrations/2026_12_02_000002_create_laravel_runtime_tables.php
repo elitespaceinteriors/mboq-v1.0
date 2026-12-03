@@ -64,11 +64,11 @@ return new class extends Migration
         });
     }
 
-    private function createWhenMissing(string $name, array $columns, \Closure $definition): void
+    private function createWhenMissing(string $name, array $columns, Closure $definition): void
     {
         if (Schema::hasTable($name)) {
             if (! Schema::hasColumns($name, $columns)) {
-                throw new \RuntimeException("Existing {$name} table does not match Laravel's runtime contract; it was left unchanged.");
+                throw new RuntimeException("Existing {$name} table does not match Laravel's runtime contract; it was left unchanged.");
             }
 
             return;

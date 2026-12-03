@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -46,6 +47,45 @@ final class LegacyNumberingService
                 'next_offset' => count($records) === 20 ? $offset + count($records) : null,
             ];
         });
+    }
+
+    public function ensureQuotationNumber(string $id): string
+    {
+        $legacy = DB::connection('legacy');
+
+        return $legacy->transaction(fn (): string => $this->numberQuotation($legacy, $id), 3);
+    }
+
+    public function ensureDraftNumber(string $id): string
+    {
+        $legacy = DB::connection('legacy');
+
+        return $legacy->transaction(fn (): string => $this->number($legacy, 'draft', $id, 'D'), 3);
+    }
+
+    /** @param list<string> $itemIds @return array<string,string> */
+    public function ensureItemNumbers(array $itemIds): array
+    {
+        $legacy = DB::connection('legacy');
+
+        return $legacy->transaction(function () use ($legacy, $itemIds): array {
+            $numbers = [];
+            foreach (array_values(array_unique($itemIds)) as $id) {
+                $item = $legacy->table('items as i')->where('i.id', $id)
+                    ->select('i.*')
+                    ->selectSub(static fn ($query) => $query->from('quotations as q')
+                        ->join('quotation_lines as l', 'l.quote_id', '=', 'q.id')
+                        ->whereColumn('l.item_id', 'i.id')->selectRaw('MIN(q.created)'), 'numbering_date')
+                    ->first();
+                if (! $item) {
+                    continue;
+                }
+                $this->numberItem($legacy, $item);
+                $numbers[$id] = (string) ($legacy->table('record_numbers')->where('kind', 'item')->where('entity_id', $id)->value('label') ?? $id);
+            }
+
+            return $numbers;
+        }, 3);
     }
 
     public function renumberQuotation(string $id, string $number, int $sequence, string $financialYearStart, string $financialYearEnd, string $expectedNumber): array
@@ -101,7 +141,7 @@ final class LegacyNumberingService
 
             foreach ($family as $member) {
                 $legacy->table('record_numbers')->where('kind', 'quote')->where('entity_id', $member->id)
-                    ->update(['label' => 'renumber-'.\Illuminate\Support\Str::uuid()]);
+                    ->update(['label' => 'renumber-'.Str::uuid()]);
             }
 
             foreach ($family as $member) {

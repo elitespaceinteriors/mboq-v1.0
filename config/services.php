@@ -35,4 +35,25 @@ return [
         ],
     ],
 
+    'meta_marketing' => [
+        'app_secret' => env('META_APP_SECRET'),
+        'webhook_verify_token' => env('META_WEBHOOK_VERIFY_TOKEN'),
+        'enabled' => filter_var(env('META_TEST_ENABLED', false), FILTER_VALIDATE_BOOL),
+        'access_token' => env('META_TEST_ACCESS_TOKEN'),
+        'test_company' => env('META_TEST_COMPANY', 'elite'),
+        'test_phone_number_id' => env('META_TEST_PHONE_NUMBER_ID'),
+        'waba_id' => env('META_TEST_WABA_ID'),
+        'graph_version' => env('META_GRAPH_VERSION'),
+        'recipients' => env('META_TEST_RECIPIENTS', ''),
+    ],
+
+    'google_contacts' => [
+        'client_id' => env('GOOGLE_CONTACTS_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CONTACTS_CLIENT_SECRET'),
+        'redirect_uri' => env('GOOGLE_CONTACTS_REDIRECT_URI'),
+        'encryption_key' => env('MARKETING_ENCRYPTION_KEY'),
+        'schedule_id' => env('GOOGLE_CONTACTS_SCHEDULE_ID'),
+        'job_secret' => env('MARKETING_JOB_SECRET'),
+    ],
+
 ];

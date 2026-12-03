@@ -12,5 +12,10 @@ final class NoopQueuedJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public function handle(): void {}
+    public static bool $handled = false;
+
+    public function handle(): void
+    {
+        self::$handled = true;
+    }
 }

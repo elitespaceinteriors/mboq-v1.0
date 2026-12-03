@@ -1,18 +1,24 @@
 <?php
 
-use App\Http\Controllers\HealthController;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AccessController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\HealthController;
+use App\Http\Controllers\HubController;
+use App\Http\Controllers\LegacyBackupController;
+use App\Http\Controllers\LegacyDocumentExportController;
+use App\Http\Controllers\LegacyHealthController;
+use App\Http\Controllers\LegacyMarketingController;
+use App\Http\Controllers\LegacyMarketingWebhookController;
+use App\Http\Controllers\GoogleContactsOAuthController;
+use App\Http\Controllers\LegacyReadController;
+use App\Http\Controllers\LegacySourceImportController;
+use App\Http\Controllers\LegacyWhatsAppStatusController;
+use App\Http\Controllers\LegacyWriteController;
+use App\Http\Controllers\MarketingJobsController;
 use App\Http\Controllers\MboqReadController;
 use App\Http\Controllers\MboqWorkflowController;
-use App\Http\Controllers\HubController;
 use App\Http\Controllers\WorkspaceController;
-use App\Http\Controllers\LegacyHealthController;
-use App\Http\Controllers\LegacyReadController;
-use App\Http\Controllers\LegacyWriteController;
-use App\Http\Controllers\LegacyWhatsAppStatusController;
-use App\Http\Controllers\LegacyBackupController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', WorkspaceController::class)->name('workspace');
@@ -32,14 +38,33 @@ Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
 Route::get('/health/live', [HealthController::class, 'live'])->name('health.live');
 Route::get('/health/ready', [HealthController::class, 'ready'])->name('health.ready');
 Route::get('/api/health', LegacyHealthController::class)->name('legacy.health');
+Route::get('/api/marketing/webhook', [LegacyMarketingWebhookController::class, 'verify'])->name('legacy.marketing.webhook.verify');
+Route::post('/api/marketing/webhook', [LegacyMarketingWebhookController::class, 'receive'])->name('legacy.marketing.webhook.receive');
+Route::post('/api/marketing/jobs', MarketingJobsController::class)->middleware('throttle:30,1')->name('legacy.marketing.jobs');
+Route::middleware(['hub.auth', 'hub.capability:workspace:write'])->group(function (): void {
+    Route::post('/api/marketing/google/start', [GoogleContactsOAuthController::class, 'start'])->middleware('throttle:10,1')->name('legacy.marketing.google.start');
+    Route::get('/api/marketing/google/callback', [GoogleContactsOAuthController::class, 'callback'])->name('legacy.marketing.google.callback');
+});
 Route::middleware(['hub.auth', 'hub.capability:workspace:read'])->group(function (): void {
     Route::get('/api/backup', LegacyBackupController::class)->name('legacy.backup');
+});
+Route::middleware(['hub.auth', 'hub.capability:workspace:read'])->group(function (): void {
+    Route::get('/api/marketing', [LegacyMarketingController::class, 'show'])->name('legacy.marketing.read');
+});
+Route::middleware(['hub.auth', 'hub.capability:workspace:write'])->group(function (): void {
+    Route::post('/api/marketing', [LegacyMarketingController::class, 'update'])->name('legacy.marketing.update');
 });
 Route::middleware(['hub.auth', 'hub.capability:workspace:read', 'hub.permission:hub.integrations,read_status'])->group(function (): void {
     Route::get('/api/marketing/whatsapp/status', LegacyWhatsAppStatusController::class)->name('legacy.marketing.whatsapp.status');
 });
 Route::middleware(['hub.auth', 'hub.capability:workspace:read', 'hub.permission:mboq.quotations,read'])->group(function (): void {
     Route::get('/api', LegacyReadController::class)->name('legacy.read');
+});
+Route::middleware(['hub.auth', 'hub.capability:workspace:read', 'hub.permission:mboq.historical_rates,read'])->group(function (): void {
+    Route::get('/api/source-import', [LegacySourceImportController::class, 'show'])->name('legacy.source-import.show');
+});
+Route::middleware(['hub.auth', 'hub.capability:settings:write', 'hub.permission:mboq.historical_rates,approve'])->group(function (): void {
+    Route::post('/api/source-import', [LegacySourceImportController::class, 'advance'])->middleware('throttle:30,1')->name('legacy.source-import.advance');
 });
 Route::middleware(['hub.auth', 'hub.capability:workspace:write'])->group(function (): void {
     Route::post('/api', LegacyWriteController::class)->name('legacy.write');
@@ -76,6 +101,7 @@ Route::middleware(['hub.auth', 'hub.capability:workspace:write', 'hub.permission
     Route::post('/api/v1/mboq/quotations/{quotationId}/convert-to-po', [MboqWorkflowController::class, 'convertToPurchaseOrder'])->name('mboq.quotations.convert');
 });
 Route::middleware(['hub.auth', 'hub.capability:workspace:read', 'hub.permission:mboq.quotations,export'])->group(function (): void {
+    Route::get('/api/export', LegacyDocumentExportController::class)->name('legacy.export');
     Route::get('/api/v1/mboq/quotations/{quotationId}/export', [MboqWorkflowController::class, 'exportQuotation'])->name('mboq.quotations.export');
 });
 Route::middleware(['hub.auth', 'hub.capability:records:approve', 'hub.permission:mboq.purchase_orders,approve'])->group(function (): void {

@@ -10,7 +10,7 @@ return new class extends Migration
     {
         if (Schema::hasTable('hub_sessions')) {
             if (! Schema::hasColumns('hub_sessions', ['session_id', 'identity_json', 'expires_at', 'created_at'])) {
-                throw new \RuntimeException('The existing hub_sessions table does not match the application session contract; it was left unchanged.');
+                throw new RuntimeException('The existing hub_sessions table does not match the application session contract; it was left unchanged.');
             }
 
             return;

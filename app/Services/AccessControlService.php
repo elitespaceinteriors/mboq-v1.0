@@ -20,6 +20,7 @@ final class AccessControlService
     ];
 
     private const MANAGER_ACTIONS = ['create', 'read', 'update', 'submit', 'approve', 'export', 'amend', 'assign', 'preview', 'read_status', 'check_in', 'correct', 'propose', 'edit'];
+
     private const MEMBER_ACTIONS = ['read', 'read_status', 'preview'];
 
     public function capabilities(string $role): array

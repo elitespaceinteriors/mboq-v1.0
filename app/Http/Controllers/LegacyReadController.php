@@ -234,6 +234,7 @@ final class LegacyReadController
             if (isset($range['max']) && $range['max'] !== '' && ($rate === null || (float) $rate > (float) $range['max'])) {
                 return null;
             }
+
             return $item;
         })->filter()->values();
 
@@ -255,12 +256,14 @@ final class LegacyReadController
                     $comparison *= -1;
                 }
             }
+
             return $comparison ?: (strnatcasecmp((string) ($left['description'] ?? ''), (string) ($right['description'] ?? ''))
                 ?: strcmp((string) $left['id'], (string) $right['id']));
         })->values();
 
         $total = $rows->count();
         $offset = max(0, (int) $request->query('offset', 0));
+
         return response()->json(['rows' => $this->withRecordNumbers($legacy, 'item', $rows->slice($offset, 60)->values()),
             'total' => $total, 'keywords' => $keywords]);
     }
@@ -274,6 +277,7 @@ final class LegacyReadController
                 }
             }
         }
+
         return false;
     }
 
@@ -281,6 +285,7 @@ final class LegacyReadController
     {
         $sources = $legacy->table('sources')->get(['id', 'data'])->mapWithKeys(function ($source): array {
             $data = json_decode((string) $source->data, true) ?: [];
+
             return [$source->id => $this->sourceLabel((string) $source->id, $data)];
         })->all();
         $parents = $legacy->table('item_merges')->get(['canonical_id', 'duplicate_id']);
@@ -318,9 +323,9 @@ final class LegacyReadController
             usort($values, static fn (string $a, string $b): int => strnatcasecmp($a, $b));
             $labels[(string) $root] = $values === [] ? 'No source' : implode(', ', $values);
         }
+
         return $labels;
     }
-
 
     private function quotationImage($legacy, string $id): Response|JsonResponse
     {
@@ -421,6 +426,7 @@ final class LegacyReadController
             ->get()->map(function ($line, int $index) use ($lineExtras): array {
                 $line = (array) $line;
                 $line['extra'] = $lineExtras[$index] ?? (object) [];
+
                 return $line;
             })->all();
         $result = [
@@ -472,6 +478,7 @@ final class LegacyReadController
 
         $purchaseOrder = $legacy->table('purchase_orders')->whereIn('quote_id', $family)
             ->orderByDesc('created')->orderBy('id')->first();
+
         return $purchaseOrder ? (array) $purchaseOrder : null;
     }
 
@@ -480,6 +487,7 @@ final class LegacyReadController
         $rows = $legacy->table('issues')->orderBy('id')->get()->map(static function ($issue): array {
             $issue = (array) $issue;
             $details = json_decode((string) ($issue['data'] ?? '{}'), true, flags: JSON_THROW_ON_ERROR);
+
             return [...$issue, ...(is_array($details) ? $details : [])];
         });
 
@@ -553,6 +561,7 @@ final class LegacyReadController
                 $event['percent'] = ($event['rate'] ?? null) === null || ! ($item->historical_max ?? null)
                     ? null
                     : 100 * ((float) $event['rate'] / (float) $item->historical_max - 1);
+
                 return $event;
             })->all();
         $source = empty($item->condition_source) ? null : $legacy->table('sources')->where('id', $item->condition_source)->value('data');
@@ -562,6 +571,7 @@ final class LegacyReadController
             ->where('mg.canonical_id', $id)->get(['mm.item_id', 'mm.snapshot'])
             ->map(static function ($member): array {
                 $snapshot = json_decode((string) $member->snapshot, true, flags: JSON_THROW_ON_ERROR);
+
                 return ['id' => $member->item_id, ...(is_array($snapshot) ? $snapshot : [])];
             })->all();
         $itemData = $this->withRecordNumbers($legacy, 'item', collect([(array) $item]))[0];
@@ -607,6 +617,7 @@ final class LegacyReadController
                 }
             }
         }
+
         return $family;
     }
 
@@ -653,6 +664,7 @@ final class LegacyReadController
 
         $result = array_values($result);
         usort($result, static fn (array $a, array $b): int => strnatcasecmp($a['label'], $b['label']) ?: strcasecmp($a['name'], $b['name']));
+
         return $result;
     }
 
@@ -671,6 +683,7 @@ final class LegacyReadController
             return 'Source 2';
         }
         $number = filter_var($data['source_number'] ?? null, FILTER_VALIDATE_INT);
+
         return is_int($number) && $number > 0 ? 'Source '.$number : 'Unassigned source';
     }
 
@@ -683,6 +696,7 @@ final class LegacyReadController
         if (($parts['scheme'] ?? null) !== 'https' || ! in_array($parts['host'] ?? '', ['drive.google.com', 'docs.google.com'], true)) {
             return null;
         }
+
         return $url;
     }
 
@@ -703,6 +717,7 @@ final class LegacyReadController
                     }
                 }
             }
+
             return implode("\n", $values);
         } catch (Throwable) {
             return '';
@@ -755,6 +770,7 @@ final class LegacyReadController
             if (! empty($row['amendment_po_id']) && isset($poNumbers[$row['amendment_po_id']])) {
                 $row['amendment_po_number'] = $poNumbers[$row['amendment_po_id']];
             }
+
             return $row;
         }, $rows);
     }

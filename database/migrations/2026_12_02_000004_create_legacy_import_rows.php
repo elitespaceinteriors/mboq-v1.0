@@ -14,7 +14,7 @@ return new class extends Migration
         $sql = file_get_contents(database_path('schema/source/009_legacy_import_rows.sql'));
 
         if ($sql === false) {
-            throw new \RuntimeException('Unable to read the legacy import storage schema contract.');
+            throw new RuntimeException('Unable to read the legacy import storage schema contract.');
         }
 
         DB::unprepared(trim($sql));

@@ -8,12 +8,14 @@ use RuntimeException;
 
 /**
  * Ports the shipped approve-quote action against the preserved legacy tables.
- * Variant matching is intentionally conservative: only normalized exact text
- * is reused, so uncertain technical changes never collapse into a master item.
+ * Reuses master items only when the shipped technical compatibility checks
+ * confirm that the category, unit, specification, and working conditions match.
  */
 final class LegacyQuotationApprovalService
 {
     private const UNITS = ['SFT', 'SQM', 'RFT', 'RMT', 'CFT', 'CUM', 'KG', 'No.', 'Point', 'Set', 'Lumsum'];
+
+    public function __construct(private readonly LegacyTechnicalCompatibilityService $technicalCompatibility) {}
 
     public function approve(string $quoteId, string $actor): array
     {
@@ -47,33 +49,7 @@ final class LegacyQuotationApprovalService
                 $saved[] = ['item' => $item, 'pricing' => $pricing];
             }
 
-            $this->assertConsistentRates($saved);
-            foreach ($this->uniqueSavedItems($saved) as $entry) {
-                $item = $entry['item'];
-                $pricing = $entry['pricing'];
-                if ((float) ($item->rate ?? 0) === $pricing['master_rate']
-                    && $item->unit === $pricing['master_unit']
-                    && $item->status === 'Approved'
-                    && (int) $item->manual_lock === 1) {
-                    continue;
-                }
-
-                $legacy->table('items')->where('id', $item->id)->update([
-                    'rate' => $pricing['master_rate'],
-                    'unit' => $pricing['master_unit'],
-                    'manual_lock' => 1,
-                    'status' => 'Approved',
-                ]);
-                $legacy->table('rate_events')->insert([
-                    'item_id' => $item->id,
-                    'previous_rate' => $item->rate,
-                    'new_rate' => $pricing['master_rate'],
-                    'action' => 'Quotation rate reviewed and approved',
-                    'actor' => $actor,
-                    'reason' => 'Reviewed by saving quotation '.$quoteId,
-                    'created' => now()->toISOString(),
-                ]);
-            }
+            $this->applyApprovedRates($legacy, $saved, $quoteId, $actor);
 
             $legacy->table('quotations')->where('id', $quoteId)->update(['status' => 'Approved']);
 
@@ -81,16 +57,47 @@ final class LegacyQuotationApprovalService
         }, 3);
     }
 
-    private function resolveLineItem($legacy, object $line, string $quoteId, int $ordinal, string $actor): object
+    /** @param list<array{item:object,pricing:array}> $saved */
+    public function applyApprovedRates($legacy, array $saved, string $quoteId, string $actor): void
+    {
+        $this->assertConsistentRates($saved);
+        foreach ($this->uniqueSavedItems($saved) as $entry) {
+            $item = $entry['item'];
+            $pricing = $entry['pricing'];
+            if ($item->rate !== null && abs((float) $item->rate - $pricing['master_rate']) < 1.0e-12
+                && $item->unit === $pricing['master_unit']
+                && $item->status === 'Approved'
+                && (int) $item->manual_lock === 1) {
+                continue;
+            }
+
+            $legacy->table('items')->where('id', $item->id)->update([
+                'rate' => $pricing['master_rate'],
+                'unit' => $pricing['master_unit'],
+                'manual_lock' => 1,
+                'status' => 'Approved',
+            ]);
+            $legacy->table('rate_events')->insert([
+                'item_id' => $item->id,
+                'previous_rate' => $item->rate,
+                'new_rate' => $pricing['master_rate'],
+                'action' => 'Quotation rate reviewed and approved',
+                'actor' => $actor,
+                'reason' => 'Reviewed by saving quotation '.$quoteId,
+                'created' => now()->toISOString(),
+            ]);
+        }
+    }
+
+    public function resolveLineItem($legacy, object $line, string $quoteId, int $ordinal, string $actor): object
     {
         $requestedId = (string) ($line->item_id ?? '');
         $source = $requestedId !== '' ? $this->canonicalItem($legacy, $requestedId) : null;
-        $lineId = (string) ($line->line_id ?? $line->id ?? '');
-        if (! $source && ! str_starts_with($lineId, 'NEW-')) {
+        if (! $source && preg_match('/^NEW-[a-zA-Z0-9-]+$/D', $requestedId) !== 1) {
             throw new InvalidArgumentException('Quotation item no longer exists');
         }
 
-        $categoryId = (string) ($line->category_id ?? $source->category_id ?? 'CAT-6');
+        $categoryId = (string) (($line->category_id ?? '') ?: ($source->category_id ?? 'CAT-6'));
         if (! $legacy->table('categories')->where('id', $categoryId)->exists()) {
             throw new InvalidArgumentException('Select a work category for each quotation item');
         }
@@ -105,6 +112,14 @@ final class LegacyQuotationApprovalService
         }
 
         $unit = (string) ($line->unit ?: ($source->unit ?? ''));
+        $sourceConditions = $source ? $this->conditions($source) : '';
+        if ($source && $categoryId === $source->category_id && $unit === $source->unit
+            && $this->technicalCompatibility->compare(
+                $description, $specification, $sourceConditions,
+                (string) $source->description, (string) $source->specification, $sourceConditions,
+            )['compatible']) {
+            return $source;
+        }
         if ($source && $categoryId === $source->category_id
             && $this->sameText($description, (string) $source->description)
             && $this->sameText($specification, (string) $source->specification)) {
@@ -120,17 +135,25 @@ final class LegacyQuotationApprovalService
             throw new InvalidArgumentException('Confirm a supported billing unit');
         }
 
-        $existing = $legacy->table('items as i')
+        $candidates = $legacy->table('items as i')
             ->join('specifications as s', 's.id', '=', 'i.spec_id')
             ->leftJoin('item_content as ic', 'ic.item_id', '=', 'i.id')
-            ->where('i.category_id', $categoryId)->where('i.unit', $unit)
+            ->leftJoin('sources as so', 'so.id', '=', 'i.condition_source')
+            ->where('i.category_id', $categoryId)->where('i.unit', $unit)->where('i.status', '<>', 'Deleted')
             ->whereRaw('NOT EXISTS (SELECT 1 FROM item_merges m WHERE m.duplicate_id=i.id)')
+            ->select(['i.*', 's.description as source_description', 's.details as source_specification', 'ic.provenance as content_provenance', 'so.data as source_data'])
+            ->selectRaw('COALESCE(ic.title,s.description) AS description')
+            ->selectRaw('COALESCE(ic.description,s.details) AS specification');
+        $existing = (clone $candidates)
             ->whereRaw('TRIM(COALESCE(ic.title,s.description)) = ?', [$description])
             ->whereRaw('TRIM(COALESCE(ic.description,s.details)) = ?', [$specification])
-            ->select(['i.*', 's.description as source_description', 's.details as source_specification'])
-            ->selectRaw('COALESCE(ic.title,s.description) AS description')
-            ->selectRaw('COALESCE(ic.description,s.details) AS specification')
             ->first();
+        if (! $existing) {
+            $existing = (clone $candidates)->get()->first(fn (object $candidate): bool => $this->technicalCompatibility->compare(
+                $description, $specification, $sourceConditions,
+                (string) $candidate->description, (string) $candidate->specification, $this->conditions($candidate),
+            )['compatible']);
+        }
         if ($existing) {
             $item = $existing;
         } else {
@@ -171,7 +194,7 @@ final class LegacyQuotationApprovalService
         return $item;
     }
 
-    private function pricing(object $item, object $line): array
+    public function pricing(object $item, object $line): array
     {
         $quantity = is_numeric($line->quantity ?? null) ? (float) $line->quantity : NAN;
         if (! is_finite($quantity) || $quantity <= 0) {
@@ -186,8 +209,8 @@ final class LegacyQuotationApprovalService
         }
         $masterUnit = (string) ($item->unit ?: $unit);
         $factor = $this->conversionFactor($masterUnit, $unit);
-        $rateValue = $line->rate ?? null;
-        if ($rateValue === null) {
+        $rateValue = property_exists($line, 'rate') ? $line->rate : null;
+        if (! property_exists($line, 'rate')) {
             $rateValue = $item->rate === null ? null : (float) $item->rate / $factor;
         }
         if ($rateValue === null || ! is_numeric($rateValue) || ! is_finite((float) $rateValue) || (float) $rateValue < 0) {
@@ -266,10 +289,36 @@ final class LegacyQuotationApprovalService
         return $legacy->table('items as i')
             ->join('specifications as s', 's.id', '=', 'i.spec_id')
             ->leftJoin('item_content as ic', 'ic.item_id', '=', 'i.id')
-            ->select(['i.*', 's.description as source_description', 's.details as source_specification'])
+            ->leftJoin('sources as so', 'so.id', '=', 'i.condition_source')
+            ->select(['i.*', 's.description as source_description', 's.details as source_specification', 'ic.provenance as content_provenance', 'so.data as source_data'])
             ->selectRaw('COALESCE(ic.title,s.description) AS description')
             ->selectRaw('COALESCE(ic.description,s.details) AS specification')
             ->where('i.id', $id)->first();
+    }
+
+    public function conditions(object $item): string
+    {
+        try {
+            $source = json_decode((string) ($item->source_data ?? '{}'), true, flags: JSON_THROW_ON_ERROR);
+            if (array_key_exists('conditions', $source)) {
+                return is_string($source['conditions']) ? $source['conditions'] : '';
+            }
+            $provenance = json_decode((string) ($item->content_provenance ?? '{}'), true, flags: JSON_THROW_ON_ERROR);
+            $sheetKey = (string) ($item->condition_source ?? '').'|'.(string) ($provenance['sheet'] ?? '');
+            $rows = $source['conditions_by_sheet'][$sheetKey] ?? [];
+            $lines = [];
+            foreach (is_array($rows) ? $rows : [] as $row) {
+                foreach (is_array($row['cells'] ?? null) ? $row['cells'] : [] as $cell) {
+                    if (is_string($cell)) {
+                        $lines[] = $cell;
+                    }
+                }
+            }
+
+            return implode("\n", $lines);
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     private function sameText(string $left, string $right): bool

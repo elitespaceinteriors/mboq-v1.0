@@ -1,0 +1,1622 @@
+{
+  "source": "read-only historical application schema inventory",
+  "version": 1,
+  "tables": [
+    {
+      "name": "mkt_accounts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "label",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "owner",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "email",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "google_id",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "'Active'",
+          "primaryOrder": 0
+        },
+        {
+          "name": "credentials",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "sync_token",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "last_sync",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "last_error",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "daily_enabled",
+          "type": "INTEGER",
+          "notnull": true,
+          "default": "0",
+          "primaryOrder": 0
+        },
+        {
+          "name": "next_sync",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "updated",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_accounts_google_owner",
+          "unique": true,
+          "columns": [
+            "google_id",
+            "owner"
+          ]
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_campaigns",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "company",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "relationship",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "template_id",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "media_id",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "state",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "'Draft'",
+          "primaryOrder": 0
+        },
+        {
+          "name": "scheduled_at",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "audience_hash",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "approved_hash",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "approved_by",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "approved_at",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "test_passed_at",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "rate",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "max_spend",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "updated",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_contacts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "name_key",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "organization",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "relationship",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "classification",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "'Unassigned'",
+          "primaryOrder": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "'Active'",
+          "primaryOrder": 0
+        },
+        {
+          "name": "first_imported",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "last_synced",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "last_seen",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "classified_at",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "classified_by",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "updated",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "merged_into",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_contacts_name",
+          "unique": false,
+          "columns": [
+            "name_key"
+          ]
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_imports",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "account_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "fingerprint",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "mode",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "payload",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "summary",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "cursor",
+          "type": "INTEGER",
+          "notnull": true,
+          "default": "0",
+          "primaryOrder": 0
+        },
+        {
+          "name": "base_revision",
+          "type": "INTEGER",
+          "notnull": true,
+          "default": "0",
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "applied_at",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_imports_source_file",
+          "unique": false,
+          "columns": [
+            "account_id",
+            "fingerprint",
+            "mode"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "account_id",
+          "table": "mkt_accounts",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_source_contacts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "account_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "external_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "contact_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "raw",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "checksum",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "active",
+          "type": "INTEGER",
+          "notnull": true,
+          "default": "1",
+          "primaryOrder": 0
+        },
+        {
+          "name": "first_imported",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "last_synced",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "last_seen",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "deleted_at",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_sources_external",
+          "unique": true,
+          "columns": [
+            "account_id",
+            "external_id"
+          ]
+        },
+        {
+          "name": "mkt_sources_contact",
+          "unique": false,
+          "columns": [
+            "contact_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "contact_id",
+          "table": "mkt_contacts",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        },
+        {
+          "column": "account_id",
+          "table": "mkt_accounts",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_audit",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "entity",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "data",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_audit_entity",
+          "unique": false,
+          "columns": [
+            "entity",
+            "created"
+          ]
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_conflicts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "contact_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "candidates",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "'Open'",
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "resolved",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_conflicts_contact",
+          "unique": false,
+          "columns": [
+            "contact_id",
+            "status"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "contact_id",
+          "table": "mkt_contacts",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_consents",
+      "columns": [
+        {
+          "name": "contact_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "company",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 2
+        },
+        {
+          "name": "phone",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 3
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "evidence",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "source",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "opted_at",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "updated",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": [
+        {
+          "column": "contact_id",
+          "table": "mkt_contacts",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_emails",
+      "columns": [
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 2
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": [
+        {
+          "column": "source_id",
+          "table": "mkt_source_contacts",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_exclusions",
+      "columns": [
+        {
+          "name": "contact_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "company",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 2
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "active",
+          "type": "INTEGER",
+          "notnull": true,
+          "default": "1",
+          "primaryOrder": 0
+        },
+        {
+          "name": "updated",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": [
+        {
+          "column": "contact_id",
+          "table": "mkt_contacts",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_import_changes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "import_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "before",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "after_hash",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_changes_import",
+          "unique": false,
+          "columns": [
+            "import_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "import_id",
+          "table": "mkt_imports",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_jobs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "entity",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "payload",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "cursor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "notnull": true,
+          "default": "0",
+          "primaryOrder": 0
+        },
+        {
+          "name": "next_run",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "locked_until",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "last_error",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "updated",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_jobs_entity_status",
+          "unique": false,
+          "columns": [
+            "entity",
+            "status"
+          ]
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_media",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "mime",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "data",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "hash",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_memberships",
+      "columns": [
+        {
+          "name": "contact_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "company",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 2
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": [
+        {
+          "column": "contact_id",
+          "table": "mkt_contacts",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_merges",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "from_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "to_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "snapshot",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_merges_target",
+          "unique": false,
+          "columns": [
+            "to_id"
+          ]
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_oauth_states",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "browser_hash",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "verifier",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "expires",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_phones",
+      "columns": [
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 2
+        },
+        {
+          "name": "raw",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "valid",
+          "type": "INTEGER",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": [
+        {
+          "column": "source_id",
+          "table": "mkt_source_contacts",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_recipients",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "campaign_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "contact_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "phone",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "wamid",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "error",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "notnull": true,
+          "default": "0",
+          "primaryOrder": 0
+        },
+        {
+          "name": "updated",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "mkt_recipients_wamid",
+          "unique": false,
+          "columns": [
+            "wamid"
+          ]
+        },
+        {
+          "name": "mkt_recipients_campaign",
+          "unique": false,
+          "columns": [
+            "campaign_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "column": "campaign_id",
+          "table": "mkt_campaigns",
+          "referencedColumn": "id",
+          "onUpdate": "NO ACTION",
+          "onDelete": "NO ACTION"
+        }
+      ]
+    },
+    {
+      "name": "mkt_roles",
+      "columns": [
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "company",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 2
+        },
+        {
+          "name": "role",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_state",
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "value",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "updated",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_suppressions",
+      "columns": [
+        {
+          "name": "company",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "phone",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 2
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_templates",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "company",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "language",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "category",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "components",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "meta_id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": "''",
+          "primaryOrder": 0
+        },
+        {
+          "name": "synced_at",
+          "type": "TEXT",
+          "notnull": false,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
+      "name": "mkt_webhook_events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 1
+        },
+        {
+          "name": "company",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "payload",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        },
+        {
+          "name": "created",
+          "type": "TEXT",
+          "notnull": true,
+          "default": null,
+          "primaryOrder": 0
+        }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    }
+  ]
+}

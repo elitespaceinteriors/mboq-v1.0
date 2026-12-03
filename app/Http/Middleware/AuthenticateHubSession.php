@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AccessControlService;
 use App\Services\MicrosoftSessionService;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ final class AuthenticateHubSession
         }
 
         $request->attributes->set('hub_identity', $identity);
-        $request->attributes->set('policy_context', app(\App\Services\AccessControlService::class)->context($identity));
+        $request->attributes->set('policy_context', app(AccessControlService::class)->context($identity));
 
         return $next($request)
             ->header('Cache-Control', 'no-store')

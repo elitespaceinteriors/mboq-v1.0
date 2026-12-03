@@ -106,6 +106,28 @@ return [
             ], fn ($value) => $value !== null) : [],
         ],
 
+        // Share the primary database by default; a separate schema may be
+        // selected for marketing without changing application services.
+        'marketing' => [
+            'driver' => env('DB_MARKETING_CONNECTION', env('DB_CONNECTION', 'mysql')),
+            'url' => env('DB_MARKETING_URL'),
+            'host' => env('DB_MARKETING_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_MARKETING_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_MARKETING_DATABASE', env('DB_DATABASE', '')),
+            'username' => env('DB_MARKETING_USERNAME', env('DB_USERNAME', '')),
+            'password' => env('DB_MARKETING_PASSWORD', env('DB_PASSWORD', '')),
+            'unix_socket' => env('DB_MARKETING_SOCKET', env('DB_SOCKET', '')),
+            'charset' => env('DB_MARKETING_CHARSET', env('DB_CHARSET', 'utf8mb4')),
+            'collation' => env('DB_MARKETING_COLLATION', env('DB_COLLATION', 'utf8mb4_bin')),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('DB_MARKETING_SSL_CA', env('MYSQL_ATTR_SSL_CA')),
+            ], fn ($value) => $value !== null) : [],
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

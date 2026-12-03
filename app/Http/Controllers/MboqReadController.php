@@ -38,6 +38,7 @@ final class MboqReadController
                     foreach (['quantity', 'rate'] as $field) {
                         $line[$field] = $line[$field] === null ? null : (float) $line[$field];
                     }
+
                     return $line;
                 });
 
@@ -45,6 +46,7 @@ final class MboqReadController
             $result['tax'] = $result['tax'] === null ? null : (float) $result['tax'];
             $result['customData'] = $this->decodeJson($result['customData']);
             $result['lines'] = $lines;
+
             return response()->json($result);
         } catch (QueryException) {
             return $this->unavailable();
@@ -74,11 +76,13 @@ final class MboqReadController
                 ->map(function ($action): array {
                     $action = (array) $action;
                     $action['payload'] = $this->decodeJson($action['payload']);
+
                     return $action;
                 });
             $result = (array) $row;
             $result['snapshot'] = $this->decodeJson($result['snapshot']);
             $result['actions'] = $actions;
+
             return response()->json($result);
         } catch (QueryException) {
             return $this->unavailable();
@@ -106,6 +110,7 @@ final class MboqReadController
                 $like = '%'.$search.'%';
                 $query->where(fn ($q) => $q->where('id', 'like', $like)->orWhere('entity_id', 'like', $like)->orWhere('action', 'like', $like)->orWhere('actor', 'like', $like));
             }
+
             return $this->finishPage($request, $query, ['id', 'event_type as eventType', 'entity_id as entityId', 'action', 'actor', 'summary', 'occurred_at as occurredAt'], 'mboq-audit', ['occurred_at', 'id'], true);
         } catch (QueryException) {
             return $this->unavailable();
@@ -125,6 +130,7 @@ final class MboqReadController
                     }
                 });
             }
+
             return $this->finishPage($request, $query, $columns, $source, $order);
         } catch (QueryException) {
             return $this->unavailable();
@@ -148,8 +154,10 @@ final class MboqReadController
             if ($decodeSummary) {
                 $item['summary'] = $this->decodeJson($item['summary']);
             }
+
             return $item;
         });
+
         return response()->json(['source' => $source, 'items' => $items, 'page' => $page, 'pageSize' => $pageSize, 'total' => (int) $total]);
     }
 
@@ -169,6 +177,7 @@ final class MboqReadController
             return $value;
         }
         $decoded = json_decode($value, true);
+
         return json_last_error() === JSON_ERROR_NONE ? $decoded : $value;
     }
 

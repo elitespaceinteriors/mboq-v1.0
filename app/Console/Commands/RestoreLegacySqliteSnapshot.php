@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use PDO;
-use PDOException;
 use RuntimeException;
 use Throwable;
 
@@ -613,7 +612,8 @@ final class RestoreLegacySqliteSnapshot extends Command
         $hash = hash_init('sha256');
         foreach ($row as $index => $value) {
             if ($value === null) {
-                hash_update($hash, "N;");
+                hash_update($hash, 'N;');
+
                 continue;
             }
 

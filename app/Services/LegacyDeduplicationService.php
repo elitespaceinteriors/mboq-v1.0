@@ -26,6 +26,7 @@ final class LegacyDeduplicationService
             } catch (Throwable $exception) {
                 if (preg_match('/unique|duplicate|constraint/i', $exception->getMessage()) === 1) {
                     $results[] = ['id' => $group['id'], 'status' => 'Skipped: concurrent source change'];
+
                     continue;
                 }
 

@@ -2,11 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AccessControlService;
+use App\Services\LegacyContentCleanupService;
+use App\Services\LegacyContentOrganizationService;
+use App\Services\LegacyDeduplicationService;
+use App\Services\LegacyNumberingService;
+use App\Services\LegacyQuotationApprovalService;
+use App\Services\LegacyQuotationSaveService;
+use App\Services\LegacySeedService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use App\Services\AccessControlService;
 use Throwable;
 
 final class LegacyWriteController
@@ -29,6 +36,10 @@ final class LegacyWriteController
             'recipe' => ['mboq.historical_rates', 'edit'],
             'approve' => ['mboq.historical_rates', 'approve'],
             'approve-quote' => ['mboq.quotations', 'approve'],
+            'save-quote' => $request->filled('quoteId') ? ['mboq.quotations', 'update'] : ['mboq.quotations', 'create'],
+            'autosave-quote' => $legacy->table('quotation_drafts')->where('id', (string) $request->input('draftId', ''))->exists()
+                ? ['mboq.quotations', 'update']
+                : ['mboq.quotations', 'create'],
             'content' => ['mboq.quotations', 'update'],
             'cleanup-content' => ['mboq.quotations', 'update'],
             'organise' => ['mboq.quotations', 'update'],
@@ -47,7 +58,7 @@ final class LegacyWriteController
             default => ['mboq.quotations', 'create'],
         };
         $context = $request->attributes->get('policy_context');
-        $requiredPermissions = $action === 'approve-quote'
+        $requiredPermissions = in_array($action, ['approve-quote', 'save-quote', 'autosave-quote'], true)
             ? [$permission, ['mboq.historical_rates', 'approve']]
             : [$permission];
         $access = app(AccessControlService::class);
@@ -71,6 +82,8 @@ final class LegacyWriteController
                 'rate' => $this->updateRate($legacy, $request),
                 'approve' => $this->approveRate($legacy, $request),
                 'approve-quote' => $this->approveQuote($request),
+                'save-quote' => $this->saveQuote($request),
+                'autosave-quote' => $this->autosaveQuote($request),
                 'resource' => $this->saveResource($legacy, $request),
                 'content' => $this->updateItemContent($legacy, $request),
                 'cleanup-content' => $this->cleanupContent($request),
@@ -90,6 +103,7 @@ final class LegacyWriteController
             };
         } catch (Throwable $exception) {
             report($exception);
+
             return response()->json(['error' => 'Legacy API data is unavailable.'], 500)
                 ->header('Cache-Control', 'no-store');
         }
@@ -103,7 +117,7 @@ final class LegacyWriteController
         }
 
         try {
-            return response()->json(app(\App\Services\LegacyQuotationApprovalService::class)->approve(
+            return response()->json(app(LegacyQuotationApprovalService::class)->approve(
                 $id,
                 (string) ($request->attributes->get('policy_context')['displayName'] ?? 'Workspace user'),
             ));
@@ -112,9 +126,39 @@ final class LegacyWriteController
         }
     }
 
+    private function saveQuote(Request $request): JsonResponse
+    {
+        try {
+            return response()->json(app(LegacyQuotationSaveService::class)->save(
+                $request->all(),
+                (string) ($request->attributes->get('policy_context')['displayName'] ?? 'Workspace user'),
+                now()->toISOString(),
+            ));
+        } catch (\InvalidArgumentException $exception) {
+            return response()->json(['error' => $exception->getMessage()], 400);
+        }
+    }
+
+    private function autosaveQuote(Request $request): JsonResponse
+    {
+        try {
+            $result = app(LegacyQuotationSaveService::class)->autosave(
+                $request->all(),
+                (string) ($request->attributes->get('policy_context')['displayName'] ?? 'Workspace user'),
+                now()->toISOString(),
+            );
+            $status = (int) ($result['_status'] ?? 200);
+            unset($result['_status']);
+
+            return response()->json($result, $status);
+        } catch (\InvalidArgumentException $exception) {
+            return response()->json(['error' => $exception->getMessage()], 400);
+        }
+    }
+
     private function completeSeed($legacy): JsonResponse
     {
-        if (! app(\App\Services\LegacySeedService::class)->seedComplete($legacy)) {
+        if (! app(LegacySeedService::class)->seedComplete($legacy)) {
             return response()->json(['error' => 'Database initialization is incomplete.'], 500);
         }
 
@@ -130,7 +174,7 @@ final class LegacyWriteController
             return response()->json(['error' => 'Invalid seed stage or offset'], 400);
         }
 
-        return response()->json(app(\App\Services\LegacySeedService::class)->seedBatch($stage, $offset));
+        return response()->json(app(LegacySeedService::class)->seedBatch($stage, $offset));
     }
 
     private function cleanupContent(Request $request): JsonResponse
@@ -140,7 +184,7 @@ final class LegacyWriteController
             return response()->json(['error' => 'Invalid content batch'], 400);
         }
 
-        return response()->json(app(\App\Services\LegacyContentCleanupService::class)->cleanBatch(
+        return response()->json(app(LegacyContentCleanupService::class)->cleanBatch(
             $offset,
             $request->boolean('preview'),
         ));
@@ -153,7 +197,7 @@ final class LegacyWriteController
             return response()->json(['error' => 'Invalid content batch'], 400);
         }
 
-        return response()->json(app(\App\Services\LegacyContentOrganizationService::class)->organizeBatch($offset));
+        return response()->json(app(LegacyContentOrganizationService::class)->organizeBatch($offset));
     }
 
     private function applyDeduplication(Request $request): JsonResponse
@@ -164,7 +208,7 @@ final class LegacyWriteController
         }
 
         try {
-            $result = app(\App\Services\LegacyDeduplicationService::class)->apply(
+            $result = app(LegacyDeduplicationService::class)->apply(
                 (string) $request->input('run_id', ''),
                 $offset,
                 (string) ($request->attributes->get('policy_context')['displayName'] ?? 'Owner-authorized deduplication'),
@@ -230,7 +274,7 @@ final class LegacyWriteController
     private function numberRecords(Request $request): JsonResponse
     {
         try {
-            return response()->json(app(\App\Services\LegacyNumberingService::class)->process($request->all()));
+            return response()->json(app(LegacyNumberingService::class)->process($request->all()));
         } catch (\InvalidArgumentException $exception) {
             return response()->json(['error' => $exception->getMessage()], 400);
         }
@@ -250,7 +294,7 @@ final class LegacyWriteController
             return response()->json(['error' => 'Use QT-26-27-45 with a valid financial year and positive sequence.'], 400);
         }
 
-        $result = app(\App\Services\LegacyNumberingService::class)->renumberQuotation(
+        $result = app(LegacyNumberingService::class)->renumberQuotation(
             $id,
             $number,
             (int) $matches[3],
@@ -799,6 +843,7 @@ final class LegacyWriteController
                 'problems' => $problems,
                 'guidance' => 'Open the quotation → Resume unfinished changes → correct the highlighted fields → wait for Saved automatically → return to Saved quotations and retry the PO number.',
             ];
+
             return response()->json([
                 'error' => $problems !== []
                     ? 'PO could not be created because this quotation has incomplete or invalid fields.'
@@ -818,6 +863,7 @@ final class LegacyWriteController
             ->get()->map(function ($line, int $index) use ($customData): array {
                 $row = (array) $line;
                 $row['extra'] = $customData['rows'][$index] ?? (object) [];
+
                 return $row;
             })->all();
 
@@ -840,6 +886,7 @@ final class LegacyWriteController
             $existing = $legacy->table('purchase_orders')->where('quote_id', $id)->first(['id']);
             if ($existing) {
                 $legacy->table('purchase_orders')->where('id', $existing->id)->update(['po_number' => $poNumber]);
+
                 return;
             }
             $legacy->table('purchase_orders')->insert([
@@ -864,27 +911,29 @@ final class LegacyWriteController
     private function jpegDimensions(string $bytes): ?array
     {
         $length = strlen($bytes);
-        if ($length < 4 || ord($bytes[0]) !== 0xff || ord($bytes[1]) !== 0xd8) {
+        if ($length < 4 || ord($bytes[0]) !== 0xFF || ord($bytes[1]) !== 0xD8) {
             return null;
         }
         $offset = 2;
         while ($offset + 8 < $length) {
-            if (ord($bytes[$offset]) !== 0xff) {
+            if (ord($bytes[$offset]) !== 0xFF) {
                 $offset++;
+
                 continue;
             }
             $marker = ord($bytes[$offset + 1]);
             $offset += 2;
-            if (in_array($marker, [0xd8, 0xd9, 0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7], true)) {
+            if (in_array($marker, [0xD8, 0xD9, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0xD6, 0xD7], true)) {
                 continue;
             }
             $segmentLength = ord($bytes[$offset]) * 256 + ord($bytes[$offset + 1]);
             if ($segmentLength < 2 || $offset + $segmentLength > $length) {
                 return null;
             }
-            if (in_array($marker, [0xc0, 0xc1, 0xc2], true)) {
+            if (in_array($marker, [0xC0, 0xC1, 0xC2], true)) {
                 $height = ord($bytes[$offset + 3]) * 256 + ord($bytes[$offset + 4]);
                 $width = ord($bytes[$offset + 5]) * 256 + ord($bytes[$offset + 6]);
+
                 return $width > 0 && $height > 0 && $width <= 1920 && $height <= 1920
                     ? ['width' => $width, 'height' => $height]
                     : null;

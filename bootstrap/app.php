@@ -1,12 +1,12 @@
 <?php
 
+use App\Http\Middleware\AuthenticateHubSession;
+use App\Http\Middleware\RequireHubCapability;
+use App\Http\Middleware\RequireHubPermission;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use App\Http\Middleware\AuthenticateHubSession;
-use App\Http\Middleware\RequireHubCapability;
-use App\Http\Middleware\RequireHubPermission;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(

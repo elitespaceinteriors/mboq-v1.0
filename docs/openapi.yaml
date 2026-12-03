@@ -100,10 +100,11 @@ paths:
     post:
       tags: [Legacy deployed API]
       summary: Execute a legacy MBOQ business action
-      description: Partial port of the shipped write dispatcher. Add-client and add-terms-template require quotation-create permission; content organization/cleanup, content edits, question answers, issue resolution, quotation-image upload, optimistic-concurrency draft deletion, and expected-number quotation renumbering require quotation-update permission; quotation tracking requires quotation-update permission, and PO receipt also requires purchase-order create permission; rate, recipe, resource, unit, and validated historical-rate imports require historical-rate edit permission; item save, rate approval, quote approval, run-pinned fingerprint-checked deduplication batches, record-number reports/batches, and staged source-data initialization require historical-rate approval permission. Quote approval additionally requires quotation-approve permission, resolves item aliases, creates deterministic variants for changed technical specifications, validates quantity/rate/unit conversion, enforces consistent rates per item, writes line approval records, and audits master-rate updates transactionally. Seed loads one of eight checksum-pinned source stages in 80-row idempotent batches; seed completion checks source row-count thresholds before writing an idempotent initialization marker. Content organization imports verified content in 80-row batches and never overwrites Manual content. Content cleanup processes 40 rows from the requested offset and accepts preview=true to report changes without writing; changed text is audited and only applied when formatting preserves its technical fingerprint and every numeric measurement. Autosave-quote and save-quote request contracts are documented from the shipped handler and client bundle, but those actions remain unimplemented in Laravel. All require workspace-write capability; remaining observed actions are pending.
-      x-laravel-implementation: pending
-      x-laravel-pending-actions: [autosave-quote, save-quote]
-      x-laravel-implemented-actions: [add-client, add-terms-template, apply-deduplication, approve, approve-quote, cleanup-content, content, delete-draft, import-rates, number-records, organise, question, quotation-number, quotation-tracking, rate, recipe, resolve, resource, save-item, seed, seed-complete, unit, upload-quotation-image]
+      description: Laravel implementation of the shipped write dispatcher. Add-client and add-terms-template require quotation-create permission; content organization/cleanup, content edits, question answers, issue resolution, quotation-image upload, optimistic-concurrency draft deletion, and expected-number quotation renumbering require quotation-update permission; quotation tracking requires quotation-update permission, and PO receipt also requires purchase-order create permission; rate, recipe, resource, unit, and validated historical-rate imports require historical-rate edit permission; item save, rate approval, quote save/autosave, run-pinned fingerprint-checked deduplication batches, record-number reports/batches, and staged source-data initialization require historical-rate approval permission. Quote save and autosave resolve item aliases, apply technical compatibility checks, create deterministic variants for changed specifications, write line approvals and approved-rate audit events transactionally, and preserve revision/PO forks, custom columns/images, and versioned draft recovery. Quote approval additionally requires quotation-approve permission, resolves item aliases, creates deterministic variants for changed technical specifications, validates quantity/rate/unit conversion, enforces consistent rates per item, writes line approval records, and audits master-rate updates transactionally. Seed loads one of eight checksum-pinned source stages in 80-row idempotent batches; seed completion checks source row-count thresholds before writing an idempotent initialization marker. Content organization imports verified content in 80-row batches and never overwrites Manual content. Content cleanup processes 40 rows from the requested offset and accepts preview=true to report changes without writing; changed text is audited and only applied when formatting preserves its technical fingerprint and every numeric measurement. Quote save/autosave and all other observed actions are implemented. Quote approval remains marked partial pending validation against the complete preserved legacy dataset.
+      x-laravel-implementation: partial
+      x-laravel-pending-actions: []
+      x-laravel-partial-actions: [approve-quote]
+      x-laravel-implemented-actions: [add-client, add-terms-template, apply-deduplication, approve, approve-quote, autosave-quote, cleanup-content, content, delete-draft, import-rates, number-records, organise, question, quotation-number, quotation-tracking, rate, recipe, resolve, resource, save-item, save-quote, seed, seed-complete, unit, upload-quotation-image]
       x-actions-observed-in-shipped-handler:
         - add-client
         - add-terms-template
@@ -135,7 +136,7 @@ paths:
         content:
           application/json:
             schema:
-              anyOf:
+              oneOf:
                 - $ref: '#/components/schemas/LegacyAddClientRequest'
                 - $ref: '#/components/schemas/LegacyAddTermsTemplateRequest'
                 - $ref: '#/components/schemas/LegacyQuestionAnswerRequest'
@@ -145,6 +146,7 @@ paths:
                 - $ref: '#/components/schemas/LegacyRateApprovalRequest'
                 - $ref: '#/components/schemas/LegacyItemContentRequest'
                 - $ref: '#/components/schemas/LegacySaveItemRequest'
+                - $ref: '#/components/schemas/LegacyResourceRequest'
                 - $ref: '#/components/schemas/LegacyRecipeRequest'
                 - $ref: '#/components/schemas/LegacyQuotationImageUploadRequest'
                 - $ref: '#/components/schemas/LegacyQuotationTrackingRequest'
@@ -160,7 +162,6 @@ paths:
                 - $ref: '#/components/schemas/LegacyApproveQuoteRequest'
                 - $ref: '#/components/schemas/LegacyAutosaveQuoteRequest'
                 - $ref: '#/components/schemas/LegacySaveQuoteRequest'
-                - { type: object, additionalProperties: true }
       responses:
         '200': { description: Legacy action result }
         '400': { description: Invalid action or request }
@@ -574,13 +575,35 @@ paths:
   /api/export:
     get:
       tags: [Legacy deployed API]
-      summary: Export authorized business data
-      description: Inventory only; export scope and owner or export-key rules are enforced by the legacy handler.
-      x-laravel-implementation: pending
+      summary: Download a saved quotation or purchase-order document
+      description: Requires an authenticated session and quotation export permission. A saved quotation defaults to XLSX and accepts PDF or XLSX. A purchase order uses its saved snapshot and only supports PDF. Master BOQ exports are disabled; quotation downloads are blocked with recovery guidance while an active unfinished draft exists.
+      x-laravel-implementation: implemented
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: Saved quotation or purchase-order identifier.
+          schema: { type: string, minLength: 1 }
+        - name: kind
+          in: query
+          description: Set to po to export a saved purchase-order snapshot.
+          schema: { type: string, enum: [po] }
+        - name: format
+          in: query
+          description: Quotations default to xlsx; purchase orders default to and require pdf.
+          schema: { type: string, enum: [pdf, xlsx] }
       responses:
-        '200': { description: Authorized elite-mboq-backup JSON export }
+        '200':
+          description: Branded quotation XLSX/PDF or purchase-order PDF attachment; response is private and not cached.
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+        '400': { description: Unsupported format or purchase-order format mismatch }
         '401': { description: Authentication required }
-        '403': { description: Export scope is not authorized }
+        '403': { description: Missing identifier or master BOQ exports are disabled }
+        '404': { description: Saved quotation or purchase order was not found }
+        '409': { description: Quotation has unfinished changes; response includes recovery guidance }
+        '500': { description: Document generation failed or the legacy database is unavailable }
   /api/health:
     get:
       tags: [Legacy deployed API]
@@ -593,21 +616,47 @@ paths:
     get:
       tags: [Legacy deployed API]
       summary: Read marketing workspace views
-      description: Inventory only; available views depend on identity and owner authorization.
-      x-laravel-implementation: pending
+      description: >-
+        Reads one of the deployed marketing workspace views. This route requires
+        the opaque Laravel hub session and performs owner or company-role checks
+        in the marketing data layer. The view is supplied as a query parameter;
+        import, contacts, campaigns, templates and reports include business and
+        personal data and must be handled as private responses.
+      x-laravel-implementation: partial
+      x-laravel-implemented-views: [overview, contacts, accounts, imports, import, classification, campaigns, preview, history, templates, reports, inbox, settings, backup, media]
+      x-laravel-pending-workflows: [outbound campaign delivery]
       parameters:
         - name: view
           in: query
+          schema:
+            type: string
+            enum: [overview, contacts, accounts, imports, import, classification, campaigns, preview, history, templates, reports, inbox, settings, backup, media]
+        - name: id
+          in: query
+          description: Import, campaign, contact, or media identifier required by the selected view.
+          schema: { type: string }
+        - name: company
+          in: query
+          description: Company scope for inbox view.
           schema: { type: string }
       responses:
-        '200': { description: Requested marketing view }
+        '200': { description: Requested marketing view or private backup/media response }
         '401': { description: Authentication required }
         '403': { description: 'Owner authorization is required for restricted views' }
+        '404': { description: Unknown view or requested record not found }
+        '503': { description: Marketing database or provider is unavailable }
     post:
       tags: [Legacy deployed API]
       summary: Run a marketing workflow action
-      description: Inventory only; the legacy dispatcher checks session, role, origin, and action-specific input.
-      x-laravel-implementation: pending
+      description: >-
+        Runs the legacy marketing dispatcher. A JSON request must be same-origin
+        and no larger than 6 MB. Parameters are top-level fields beside action;
+        the dispatcher does not accept a nested payload wrapper. The server
+        checks the hub session, owner/company role, and action-specific input.
+      x-laravel-implementation: partial
+      x-laravel-implemented-actions: [initialize, source, previewImport, applyImport, rollback, classify, consent, exclude, resolveConflict, merge, undoMerge, saveCampaign, approveCampaign, queueCampaign, cancelCampaign, media, draftTemplate, metaTemplates, internalTest, syncRunner, syncStart, syncStep, syncAccept, daily, disconnect, role]
+      x-laravel-partial-actions: [queueCampaign]
+      x-laravel-pending-actions: []
       x-actions-observed-in-shipped-handler:
         - initialize
         - source
@@ -635,34 +684,65 @@ paths:
         - daily
         - disconnect
         - role
+      x-required-fields-by-action:
+        initialize: []
+        source: [label]
+        previewImport: [accountId, csv, mode]
+        applyImport: [id]
+        rollback: [id, confirmed]
+        classify: [ids, companies, relationship]
+        consent: [contactId, company, phone, status, evidence, source]
+        exclude: [contactId, company, reason]
+        resolveConflict: [id, keepSeparate]
+        merge: [fromId, toId]
+        undoMerge: [id]
+        saveCampaign: [company, name]
+        approveCampaign: [id, hash, explicit]
+        queueCampaign: [id]
+        cancelCampaign: [id]
+        media: [data]
+        draftTemplate: [company, name, language]
+        metaTemplates: []
+        internalTest: [id, phone, explicit]
+        syncRunner: []
+        syncStart: [id]
+        syncStep: [id]
+        syncAccept: [id]
+        daily: [id, enabled]
+        disconnect: [id, confirmed]
+        role: [actor, company, role]
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [action]
-              properties:
-                action: { type: string }
-                payload: { type: object, additionalProperties: true }
+            schema: { $ref: '#/components/schemas/LegacyMarketingActionRequest' }
       responses:
         '200': { description: Action result }
         '400': { description: 'Invalid request or unsupported action' }
         '401': { description: Authentication required }
         '403': { description: 'Action is not authorized' }
+        '409': { description: 'Concurrent update, stale preview, or disabled send workflow' }
+        '413': { description: Request exceeds the 6 MB body limit }
+        '415': { description: JSON request required }
+        '503': { description: Marketing data store or required provider is unavailable }
   /api/marketing/google/start:
     post:
       tags: [Legacy deployed API]
       summary: Start Google Contacts OAuth
-      x-laravel-implementation: pending
+      description: Requires the authenticated Marketing owner and same-origin request. Starts a ten-minute browser-bound PKCE flow with the read-only Google Contacts scope.
+      x-laravel-implementation: implemented
       responses:
         '200': { description: OAuth authorization redirect details }
         '401': { description: Authentication required }
+        '403': { description: Marketing owner or same-origin check failed }
+        '409': { description: Google OAuth configuration is incomplete }
+        '503': { description: Marketing database or encryption key is unavailable }
   /api/marketing/google/callback:
     get:
       tags: [Legacy deployed API]
       summary: Complete Google Contacts OAuth callback
-      x-laravel-implementation: pending
+      description: Validates the single-use browser-bound state, exchanges the authorization code with PKCE, verifies the Google account identity, and stores encrypted credentials. Contact data is not fetched by this callback.
+      x-laravel-implementation: implemented
       parameters:
         - name: code
           in: query
@@ -671,25 +751,29 @@ paths:
           in: query
           schema: { type: string }
       responses:
-        '302': { description: 'Redirect after callback handling' }
-        '400': { description: Invalid or expired OAuth state }
+        '303': { description: Redirect after successful account connection }
+        '400': { description: Authorization was declined or incomplete }
+        '401': { description: Authentication required }
+        '403': { description: 'State, browser, owner, or scope check failed' }
+        '409': { description: Google rejected the code or offline access was not granted }
+        '503': { description: Provider or credential storage is unavailable }
   /api/marketing/jobs:
     post:
       tags: [Legacy deployed API]
       summary: Run the protected Google Contacts background job
-      description: Inventory only; requires the configured bearer secret and an authorized marketing owner.
-      x-laravel-implementation: pending
+      description: Runs up to four bounded Google People API pages for up to five opted-in accounts. Every contact change is staged through the existing import review; the sync token is accepted only after the import is applied. This route requires the configured bearer secret and processes with the stored Marketing owner identity.
+      x-laravel-implementation: implemented
       security:
         - MarketingJobBearer: []
       responses:
         '200': { description: Job step result }
         '401': { description: Invalid job credential }
-        '403': { description: 'Marketing owner authorization is required' }
+        '503': { description: Marketing database or worker is unavailable }
   /api/marketing/webhook:
     get:
       tags: [Legacy deployed API]
       summary: Verify Meta webhook subscription
-      x-laravel-implementation: pending
+      x-laravel-implementation: implemented
       parameters:
         - name: hub.mode
           in: query
@@ -706,7 +790,7 @@ paths:
     post:
       tags: [Legacy deployed API]
       summary: Receive signed Meta webhook event
-      x-laravel-implementation: pending
+      x-laravel-implementation: implemented
       parameters:
         - name: X-Hub-Signature-256
           in: header
@@ -718,7 +802,10 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '200': { description: 'Signed event accepted or safely acknowledged' }
-        '401': { description: Signature validation failed }
+        '400': { description: Invalid JSON payload }
+        '403': { description: Signature validation failed }
+        '413': { description: Payload exceeds the one-megabyte limit }
+        '503': { description: Webhook secrets or marketing database are not configured }
   /api/marketing/whatsapp/status:
     get:
       tags: [Legacy deployed API]
@@ -737,31 +824,85 @@ paths:
     get:
       tags: [Legacy deployed API]
       summary: Read resumable source-import plan and progress
-      x-laravel-implementation: pending
+      description: Returns plan hashes, counts, and completed checkpoint metadata; raw staged source contents are not returned. Requires an authenticated user with historical-rate read access.
+      x-laravel-implementation: implemented
       responses:
-        '200': { description: 'Batch, plan, and progress metadata' }
+        '200':
+          description: 'Batch identifiers, immutable plan hashes, counts, and resumable checkpoint metadata'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
         '401': { description: Authentication required }
+        '403': { description: Historical-rate read permission is required }
+        '503': { description: 'The staged plan or required legacy source-import schema is unavailable' }
     post:
       tags: [Legacy deployed API]
       summary: Advance resumable source-import workflow
-      description: Inventory only; the legacy client downloads a complete backup first and submits bounded idempotent steps.
-      x-laravel-implementation: pending
+      description: Admin-only staged MBOQ Source 2 import. Start requires a recent complete backup declaration; source and group chunks are idempotent and limited to 25 steps. Supplement evidence is retained without inventing cost models.
+      x-laravel-implementation: implemented
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
+              required: [batch_id, plan_sha256, action]
               properties:
-                batch_id: { type: string }
-                plan_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
-                action: { type: string }
-                index: { type: integer, minimum: 0 }
-                count: { type: integer, minimum: 0, maximum: 25 }
+                batch_id:
+                  type: string
+                  minLength: 1
+                  description: Must match the batch_id returned by GET /api/source-import.
+                  example: "ESI-STAGE-20261015-881d75408ece"
+                plan_sha256:
+                  type: string
+                  pattern: '^[a-f0-9]{64}$'
+                  description: Must match the plan_sha256 returned by GET /api/source-import.
+                  example: "2e0050260d7081f11a93d412cba80fafe0d9260b797ab4a77a3b71dc01b4c822"
+                action:
+                  type: string
+                  enum: [start, sources, source, groups, group, supplement-evidence, supplement]
+                index: { type: integer, minimum: 0, description: 'Used by source, group, and supplement actions; required for those actions.' }
+                count: { type: integer, minimum: 1, maximum: 25, description: 'Required for sources and groups batch actions.' }
+                backup_sha256: { type: string, pattern: '^[a-fA-F0-9]{64}$', description: 'Required by start.' }
+                backup_bytes: { type: integer, minimum: 1000000, description: 'Required by start.' }
+                backup_exported_at: { type: string, format: date-time, description: 'Required by start; must be within the configured freshness window.' }
+                backup_validation:
+                  type: string
+                  enum: [disposable-restore-verified, downloaded-complete-export]
+                  description: 'Required by start.'
+              allOf:
+                - if:
+                    properties:
+                      action: { const: start }
+                    required: [action]
+                  then:
+                    required: [backup_sha256, backup_bytes, backup_exported_at, backup_validation]
+                - if:
+                    properties:
+                      action: { enum: [sources, groups] }
+                    required: [action]
+                  then:
+                    required: [index, count]
+                - if:
+                    properties:
+                      action: { enum: [source, group, supplement] }
+                    required: [action]
+                  then:
+                    required: [index]
       responses:
-        '200': { description: 'Import progress; completed steps are retained for resumption' }
-        '400': { description: 'Invalid batch, plan digest, or step' }
+        '200':
+          description: 'Operation result and checkpoint details; completed steps are retained for resumption'
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { description: 'Invalid batch, plan digest, backup declaration, or step' }
         '401': { description: Authentication required }
+        '403': { description: 'Administrator capability and historical-rate approval permission are required' }
+        '409': { description: 'Plan, source, item, or checkpoint conflicts with the staged import' }
+        '429': { description: 'Request limit exceeded' }
+        '503': { description: 'The staged plan or required legacy source-import schema is unavailable' }
 components:
   securitySchemes:
     HubSession:
@@ -805,6 +946,54 @@ components:
       required: true
       schema: { type: string }
   schemas:
+    LegacyMarketingActionRequest:
+      type: object
+      required: [action]
+      additionalProperties: true
+      description: >-
+        Marketing dispatcher fields are supplied at the top level beside
+        action. A nested payload object is not read by the deployed handler.
+      properties:
+        action:
+          type: string
+          enum: [initialize, source, previewImport, applyImport, rollback, classify, consent, exclude, resolveConflict, merge, undoMerge, saveCampaign, approveCampaign, queueCampaign, cancelCampaign, media, draftTemplate, metaTemplates, internalTest, syncRunner, syncStart, syncStep, syncAccept, daily, disconnect, role]
+        id: { type: string, description: 'Import, campaign, account, or job identifier for the selected action.' }
+        accountId: { type: string }
+        label: { type: string, maxLength: 160 }
+        csv: { type: string, maxLength: 6000000 }
+        mode: { type: string, enum: [incremental, snapshot] }
+        confirmMissing: { type: boolean }
+        confirmed: { type: boolean }
+        ids: { type: array, items: { type: string }, maxItems: 4 }
+        companies: { type: array, items: { type: string } }
+        relationship: { type: string }
+        name: { type: string }
+        optedAt: { type: string, format: date-time }
+        evidence: { type: string, minLength: 1 }
+        source: { type: string, minLength: 1 }
+        renewedConsent: { type: boolean }
+        contactId: { type: string }
+        company: { type: string }
+        reason: { type: string }
+        active: { type: boolean }
+        keepSeparate: { type: boolean }
+        targetId: { type: string }
+        fromId: { type: string }
+        toId: { type: string }
+        hash: { type: string }
+        explicit: { type: boolean }
+        scheduledAt: { type: string, format: date-time }
+        templateId: { type: string }
+        mediaId: { type: string }
+        body: { type: string, maxLength: 4000 }
+        rate: { oneOf: [{ type: number, minimum: 0 }, { type: string, const: '' }, { type: 'null' }] }
+        maxSpend: { oneOf: [{ type: number, minimum: 0 }, { type: string, const: '' }, { type: 'null' }] }
+        data: { type: string, description: Base64 image data URL for the media action. }
+        language: { type: string }
+        phone: { type: string }
+        enabled: { type: boolean }
+        actor: { type: string, description: Platform user ID for the role action. }
+        role: { type: string, enum: [viewer, operator, approver, admin, remove] }
     Identity:
       type: object
       properties:
@@ -918,6 +1107,25 @@ components:
         description: { type: string, minLength: 1 }
         rate: { type: number, minimum: 0 }
         unit: { type: string, enum: [SFT, SQM, RFT, RMT, CFT, CUM, KG, 'No.', Point, Set, Lumsum] }
+    LegacyResourceRequest:
+      type: object
+      required: [action, kind, description, rate, unit]
+      description: Creates or updates a resource component and allocates its stable category-prefixed number. An empty-string rate stores a null rate; a JSON null rate is normalized to zero.
+      properties:
+        action: { type: string, const: resource }
+        id: { type: string, minLength: 1, description: Existing resource ID for an update; omit to create a new resource. }
+        kind: { type: string, enum: [Material, Labour, Hardware] }
+        description: { type: string, minLength: 1 }
+        rate:
+          oneOf:
+            - { type: number, minimum: 0 }
+            - { type: string, const: '' }
+            - { type: 'null' }
+        unit: { type: string, minLength: 1 }
+        category_id: { type: string, enum: [CAT-1, CAT-2, CAT-3, CAT-4, CAT-5, CAT-6, CAT-7, CAT-8, CAT-9] }
+        basis: { type: string }
+        date: { type: string }
+        status: { type: string, enum: [Review, Approved], default: Review }
     LegacyRecipeRequest:
       type: object
       required: [action, id, recipe]
@@ -1041,7 +1249,7 @@ components:
     LegacyApproveQuoteRequest:
       type: object
       required: [action, id]
-      description: Approves saved quotation line rates, updates eligible Master BOQ rates, and records line approval events. The shipped handler rejects quotations with no lines or an unfinished linked draft.
+      description: Approves saved quotation line rates, updates eligible Master BOQ rates, and records line approval events. New quotation lines may reference temporary item IDs matching NEW- followed by letters, numbers, or hyphens; approval resolves or creates their persistent item. The shipped handler rejects quotations with no lines or an unfinished linked draft.
       properties:
         action: { type: string, const: approve-quote }
         id: { type: string, minLength: 1 }

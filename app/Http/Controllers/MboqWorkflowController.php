@@ -84,14 +84,19 @@ final class MboqWorkflowController
     {
         try {
             $quote = $this->workflows->getQuotation($quotationId);
-            if (! $quote) return response()->json(['error' => 'quotation_not_found'], 404);
+            if (! $quote) {
+                return response()->json(['error' => 'quotation_not_found'], 404);
+            }
             $rows = [
                 ['Number', 'Revision', 'Client', 'Project', 'Status'],
                 [$quote['numberLabel'] ?: $quote['id'], $quote['revision'], $quote['clientName'] ?? '', $quote['projectName'] ?? '', $quote['status']],
                 [], ['Description', 'Unit', 'Quantity', 'Rate'],
             ];
-            foreach ($quote['lines'] as $line) $rows[] = [$line['description'] ?: ($line['itemId'] ?? ''), $line['unit'] ?? '', $line['quantity'] ?? '', $line['rate'] ?? ''];
+            foreach ($quote['lines'] as $line) {
+                $rows[] = [$line['description'] ?: ($line['itemId'] ?? ''), $line['unit'] ?? '', $line['quantity'] ?? '', $line['rate'] ?? ''];
+            }
             $csv = implode("\n", array_map(fn (array $row): string => implode(',', array_map(fn ($cell): string => '"'.str_replace('"', '""', (string) ($cell ?? '')).'"', $row)), $rows));
+
             return response($csv, 200, [
                 'Content-Type' => 'text/csv; charset=utf-8',
                 'Content-Disposition' => 'attachment; filename="'.($quote['numberLabel'] ?: $quote['id']).'.csv"',
@@ -116,7 +121,9 @@ final class MboqWorkflowController
     public function proposeAmendment(Request $request, string $purchaseOrderId): JsonResponse
     {
         $reason = trim((string) $request->input('reason', ''));
-        if ($reason === '') return response()->json(['error' => 'invalid_amendment'], 422);
+        if ($reason === '') {
+            return response()->json(['error' => 'invalid_amendment'], 422);
+        }
         try {
             return response()->json($this->workflows->proposeAmendment($purchaseOrderId, $this->identity($request), $reason, (array) $request->input('payload', [])), 201);
         } catch (RuntimeException $error) {
@@ -148,10 +155,14 @@ final class MboqWorkflowController
         $input = [];
         if ($request->exists('proposedRate')) {
             $rate = $request->input('proposedRate');
-            if (! is_numeric($rate) || (float) $rate < 0) return response()->json(['error' => 'invalid_proposal'], 422);
+            if (! is_numeric($rate) || (float) $rate < 0) {
+                return response()->json(['error' => 'invalid_proposal'], 422);
+            }
             $input['proposedRate'] = (float) $rate;
         }
-        if ($request->filled('reason')) $input['reason'] = trim((string) $request->input('reason'));
+        if ($request->filled('reason')) {
+            $input['reason'] = trim((string) $request->input('reason'));
+        }
         try {
             return response()->json($this->workflows->updateRate($proposalId, $input, $this->identity($request)));
         } catch (RuntimeException $error) {
@@ -180,6 +191,7 @@ final class MboqWorkflowController
     private function domainError(RuntimeException $error, array $statuses): JsonResponse
     {
         $key = $error->getMessage();
+
         return response()->json(['error' => $key], $statuses[$key] ?? 400);
     }
 

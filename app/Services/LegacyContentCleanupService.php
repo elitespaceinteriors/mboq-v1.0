@@ -40,11 +40,13 @@ final class LegacyContentCleanupService
                 $description = $this->normalize((string) ($row->description ?? ''));
             } catch (RuntimeException $exception) {
                 $skipped[] = ['id' => $row->item_id, 'reason' => $exception->getMessage()];
+
                 continue;
             }
 
             if ($title === $row->title && $description === $row->description) {
                 $unchanged[] = $row->item_id;
+
                 continue;
             }
 

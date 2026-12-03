@@ -21,7 +21,7 @@ return new class extends Migration
         $files = glob(database_path('schema/source/00[1-8]_*.sql'));
 
         if (count($files) !== 8) {
-            throw new \RuntimeException('Expected all eight source application schema contracts in database/schema/source.');
+            throw new RuntimeException('Expected all eight source application schema contracts in database/schema/source.');
         }
 
         sort($files, SORT_STRING);
@@ -30,7 +30,7 @@ return new class extends Migration
             $sql = file_get_contents($file);
 
             if ($sql === false) {
-                throw new \RuntimeException('Unable to read application schema contract: '.$file);
+                throw new RuntimeException('Unable to read application schema contract: '.$file);
             }
 
             // The source contracts use standalone SQL line comments and contain

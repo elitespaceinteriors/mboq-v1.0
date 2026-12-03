@@ -200,7 +200,7 @@ final class MicrosoftSessionService
         } else {
             $encoded = '';
             for ($remaining = $length; $remaining > 0; $remaining >>= 8) {
-                $encoded = chr($remaining & 0xff).$encoded;
+                $encoded = chr($remaining & 0xFF).$encoded;
             }
             $encodedLength = chr(0x80 | strlen($encoded)).$encoded;
         }
